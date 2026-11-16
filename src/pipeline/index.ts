@@ -7,7 +7,7 @@
  */
 
 export { archiveRun } from "./archive";
-export type { RunArchiveRequest } from "./archive";
+export type { Measure, RunArchiveRequest, RunMeasures } from "./archive";
 
 export { generateTest } from "./generate";
 export type { EditorSelection, GeneratedTest, GenerationRequest } from "./generate";

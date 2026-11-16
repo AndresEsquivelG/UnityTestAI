@@ -63,17 +63,55 @@ export type EcosystemSelection =
     };
 
 /**
- * El ecosistema que la persona eligió en lugar del propuesto. Solo vale uno de
- * los que reclamaron el proyecto: una elección guardada puede nombrar a un
- * adaptador que ya no lo reconoce, y entonces se vuelve a lo propuesto.
+ * Un adaptador que se le ofrece a la persona para elegir, haya reclamado el
+ * proyecto o no. La aplicabilidad dice cuál de las dos cosas pasó.
+ */
+export interface EcosystemOption {
+  readonly adapter: EcosystemAdapter;
+  readonly applicability: ApplicabilityResult;
+}
+
+/**
+ * El ecosistema que la persona eligió en lugar del propuesto, entre los que se
+ * le pasan. Quien llama decide la lista:
+ *
+ *   · al abrir el panel, solo los que reclamaron el proyecto: una elección
+ *     guardada puede nombrar a un adaptador que ya no lo reconoce, y entonces se
+ *     vuelve a lo propuesto;
+ *   · desde el menú del panel, todos los registrados (`ecosystemOptions`): ahí
+ *     la persona ve cuál no reconoció el proyecto y lo elige sabiéndolo.
  */
 export function chooseEcosystem(
-  candidates: readonly EcosystemCandidate[],
+  options: readonly EcosystemOption[],
   adapterId: string | undefined,
   rootPath: string
 ): ActiveEcosystem | undefined {
-  const chosen = candidates.find((candidate) => candidate.adapter.descriptor.id === adapterId);
+  const chosen = options.find((option) => option.adapter.descriptor.id === adapterId);
   return chosen && { adapter: chosen.adapter, applicability: chosen.applicability, rootPath };
+}
+
+/**
+ * Lo que el menú del panel ofrece: primero los que reclamaron el proyecto, de
+ * mayor a menor confianza, y después los demás, en orden de registro y con la
+ * evidencia que hayan encontrado.
+ *
+ * Elegir uno que no reclamó el proyecto no rompe nada: su modelo sale sin
+ * fuentes y la localización de la unidad lo dice antes de la primera llamada al
+ * modelo. Queda fuera el adaptador cuya detección lanzó, porque incumple el
+ * contrato y nada dice que el resto de sus operaciones se comporte mejor.
+ */
+export function ecosystemOptions(
+  selection: Extract<EcosystemSelection, { selected: true }>
+): EcosystemOption[] {
+  return [
+    ...selection.candidates,
+    ...selection.rejected
+      .filter((entry) => entry.error === undefined)
+      .map(({ adapter, evidence }) => ({
+        adapter,
+        applicability: { applicable: false, confidence: 0, evidence },
+      })),
+  ];
 }
 
 export async function selectEcosystem(

@@ -38,20 +38,6 @@
   color: #ffffff;
 }
 
-.llm-response .copy-btn {
-  background: #007acc;
-  color: #fff;
-  border: none;
-  padding: 4px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.llm-response .copy-btn:hover {
-  background: #005f99;
-}
-
 .llm-body {
   background: #1e1e1e;
   border-radius: 6px;

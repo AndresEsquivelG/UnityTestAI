@@ -36,7 +36,32 @@ export interface RunArchiveRequest {
   readonly methodName: string;
   /** La prueba escrita, si se llegó a escribir. */
   readonly testFile?: string;
+  /** Lo que el panel midió. Sin esto no se escribe el resumen. */
+  readonly measures?: RunMeasures;
 }
+
+/** Tiempo y tokens de un tramo de la corrida. */
+export interface Measure {
+  readonly elapsedMs: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+}
+
+export interface RunMeasures {
+  /** Lo que muestra el panel: hasta que la prueba queda escrita, sin corregirla. */
+  readonly generation?: Measure;
+  /** De punta a punta: con la corrección, la compilación, la ejecución y la cobertura. */
+  readonly total: Measure;
+  readonly reduceContext: boolean;
+  readonly ecosystem: string;
+}
+
+/**
+ * Resumen con las columnas de la planilla. El tiempo y los tokens del panel no
+ * quedaban en ningún archivo: si nadie los anotaba al terminar, se perdían.
+ */
+const SUMMARY_JSON = "run-summary.json";
+const SUMMARY_TEXT = "run-summary.txt";
 
 /**
  * Copia lo que escribió esta corrida a su propia carpeta y devuelve esa carpeta.
@@ -66,7 +91,98 @@ export function archiveRun(request: RunArchiveRequest): string | undefined {
   if (request.testFile && fs.existsSync(request.testFile)) {
     fs.copyFileSync(request.testFile, path.join(target, TEST_COPY));
   }
+  if (request.measures) {
+    writeSummary(target, request, request.measures);
+  }
   return target;
+}
+
+// ── Resumen ────────────────────────────────────────────────────────────────
+
+/**
+ * Lo medido por el panel más lo que dicen los archivos ya copiados. Lo que la
+ * corrida no alcanzó —no compiló, no se ejecutó— queda en `null` y no en cero,
+ * para no confundirlo con un resultado.
+ */
+function writeSummary(target: string, request: RunArchiveRequest, measures: RunMeasures): void {
+  const read = (relative: string): any => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(target, relative), "utf8"));
+    } catch {
+      return undefined;
+    }
+  };
+  const repair = read("repair/repair-output.json");
+  const verification = read("verification/verification-output.json");
+  const testRun = read("test-run/test-run-output.json");
+  const coverage = read("coverage/coverage-output.json");
+
+  const compiles =
+    verification?.status === "passed" ? true : verification?.status === "failed" ? false : null;
+  const tests =
+    typeof testRun?.total === "number" && typeof testRun?.passed === "number"
+      ? { total: testRun.total, passed: testRun.passed }
+      : null;
+  const methodCoverage =
+    coverage?.status === "measured" && coverage.target
+      ? { line: coverage.target.line ?? null, decision: coverage.target.decision ?? null }
+      : null;
+
+  const summary = {
+    startedAt: new Date(request.startedAt).toISOString(),
+    ecosystem: measures.ecosystem,
+    model: request.modelId,
+    unit: [request.className, request.methodName].filter(Boolean).join("."),
+    context: measures.reduceContext ? "Reducido" : "Completo",
+    generation: measures.generation ? describeMeasure(measures.generation) : null,
+    total: describeMeasure(measures.total),
+    // Los ciclos del corrector, como cuenta la planilla.
+    corrections: Array.isArray(repair?.cycles) ? repair.cycles.length : 0,
+    compiles,
+    tests,
+    methodCoverage,
+  };
+  fs.writeFileSync(path.join(target, SUMMARY_JSON), JSON.stringify(summary, null, 2), "utf8");
+
+  const percentage = (metric: any) =>
+    metric ? `${metric.covered} de ${metric.total} (${metric.percentage} %)` : "no disponible";
+  const lines = [
+    `Fecha: ${summary.startedAt}`,
+    `Nombre de la metodo-clase: ${summary.unit}`,
+    `Contexto: ${summary.context}`,
+    `Modelo: ${summary.model}`,
+    `Correcciones: ${summary.corrections}`,
+    `Clase de prueba compila: ${compiles === null ? "no se verificó" : compiles ? "Sí" : "No"}`,
+    `Número de casos de prueba generados: ${tests ? tests.total : "no se ejecutó"}`,
+    `Número de casos de prueba exitosos: ${tests ? tests.passed : "no se ejecutó"}`,
+    `% Cobertura de código (método): ${methodCoverage ? percentage(methodCoverage.line) : "no se midió"}`,
+    `Decisiones del método: ${methodCoverage ? percentage(methodCoverage.decision) : "no se midió"}`,
+    `Tiempo de respuesta: ${summary.generation?.elapsed ?? "la generación no terminó"}`,
+    `Número de tokens: ${summary.generation?.tokensText ?? "la generación no terminó"}`,
+    `De punta a punta (con corrección, compilación, ejecución y cobertura): ${summary.total.elapsed}, ${summary.total.tokensText}`,
+  ];
+  fs.writeFileSync(path.join(target, SUMMARY_TEXT), lines.join("\n") + "\n", "utf8");
+}
+
+/** Con el mismo formato que el panel: «9 m 15 s» y «19.6k tok». */
+function describeMeasure(measure: Measure) {
+  const tokens = measure.inputTokens + measure.outputTokens;
+  return {
+    elapsedMs: measure.elapsedMs,
+    elapsed: formatElapsed(measure.elapsedMs),
+    inputTokens: measure.inputTokens,
+    outputTokens: measure.outputTokens,
+    tokens,
+    tokensText: tokens < 1000 ? `${tokens} tok` : `${(tokens / 1000).toFixed(1)}k tok`,
+  };
+}
+
+function formatElapsed(ms: number): string {
+  const seconds = ms / 1000;
+  if (seconds < 60) {
+    return `${seconds.toFixed(1)} s`;
+  }
+  return `${Math.floor(seconds / 60)} m ${Math.round(seconds % 60)} s`;
 }
 
 /** Rutas relativas a `AgentOutputs`, sin entrar en las copias de otras corridas. */

@@ -1,5 +1,16 @@
-export function renderResult(raw, resultContainer, copyBtn) {
-  const regex = /```(?:csharp)?([\s\S]*?)```/gi;
+/**
+ * Muestra la prueba generada, resaltada en el lenguaje del adaptador activo.
+ *
+ * @param {string} raw - Respuesta del modelo o código de la prueba.
+ * @param {HTMLElement} resultContainer
+ * @param {HTMLButtonElement} copyBtn
+ * @param {string} [languageId] - Lenguaje de la prueba (`csharp`, `java`, `python`…).
+ */
+export function renderResult(raw, resultContainer, copyBtn, languageId) {
+  // Un bloque con cercas, con el nombre del lenguaje o sin él. El nombre solo
+  // cuenta si después viene un salto de línea: si no, es código.
+  const regex = /```(?:[\w#+.-]+[ \t]*(?=\r?\n))?([\s\S]*?)```/g;
+  const languageClass = languageId ? `language-${languageId}` : "";
   const segments = [];
   let lastIndex = 0;
   let match;
@@ -15,7 +26,7 @@ export function renderResult(raw, resultContainer, copyBtn) {
     segments.push({ type: "text", content: raw.slice(lastIndex) });
   }
 
-  // Si el LLM no devolvió fences (```), todo el contenido es código C#:
+  // Si el LLM no devolvió fences (```), todo el contenido es código:
   // lo tratamos como un único bloque de código en lugar de texto plano.
   const hasCode = segments.some((s) => s.type === "code");
   if (!hasCode) {
@@ -28,7 +39,7 @@ export function renderResult(raw, resultContainer, copyBtn) {
     if (seg.type === "code") {
       html += `
         <div class="code-block">
-          <pre><code class="language-cs">${seg.content
+          <pre><code class="${languageClass}">${seg.content
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")}</code></pre>
         </div>`;

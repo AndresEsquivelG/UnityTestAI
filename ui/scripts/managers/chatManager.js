@@ -70,7 +70,7 @@ export function appendChatMessage(role, text) {
     header.className = "card-header";
     header.innerHTML = `
       <span>Resultado LLM</span>
-      <button class="copy-btn">Copiar</button>
+      <button class="btn btn--primary copy-btn">Copiar</button>
     `;
     card.appendChild(header);
 

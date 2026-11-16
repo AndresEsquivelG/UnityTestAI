@@ -55,58 +55,51 @@
   font-size: 11px;
 }
 
-/* ========================== Ecosystem badge ========================== */
-.ecosystem-badge {
-  display: inline-flex;
+/* ========================== Adaptador (cabecera) ========================== */
+.header-tools {
+  margin-left: auto;
+  margin-right: 10px;
+  display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
+}
+
+.header-caption {
   font-size: 12px;
-  color: #cfcfcf;
-  background: #2d2d2d;
-  border: 1px solid #3c3c3c;
-  padding: 2px 8px;
-  border-radius: 10px;
+  color: #aaa;
   white-space: nowrap;
-  cursor: help;
 }
 
-.ecosystem-badge::before {
-  content: "C8";
-  font-size: 11px;
-}
-
-.ecosystem-select {
-  font-size: 12px;
-  color: #cfcfcf;
-  background: #2d2d2d;
-  border: 1px solid #3c3c3c;
-  padding: 2px 8px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.ecosystem-select:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-/* ========================== C# Label ========================== */
+/* ========================== Etiqueta del lenguaje ========================== */
 .lang-label {
   font-weight: bold;
   font-size: 14px;
 }
 
-/* ========================== Active Class container ========================== */
-#toggleBtn {
-  background: #3c3c3c;
-  color: #ffffff;
+/* ========================== Botones ==========================
+   Todo botón de texto del panel usa estas clases: azul el que se propone,
+   gris los demás. Los que se crean desde el código también. */
+.btn {
   border: none;
-  padding: 4px 8px;
   border-radius: 4px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #fff;
   cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease-in-out;
 }
-#toggleBtn:hover { background: #505050; }
+.btn--primary { background: #007acc; }
+.btn--primary:hover { background: #005f99; }
+.btn--secondary { background: #3c3c3c; }
+.btn--secondary:hover { background: #505050; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn--primary:disabled:hover { background: #007acc; }
+.btn--secondary:disabled:hover { background: #3c3c3c; }
 
+/* ========================== Active Class container ========================== */
 #codeContainer {
   transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
   overflow: hidden;
@@ -150,14 +143,6 @@
 #generateBtn .icon,
 #chatSendBtn .icon { color: #fff; font-size: 16px; }
 
-/* ========================== Copy button ========================== */
-#copyBtn {
-  background: #007acc; color: #fff; border: none;
-  padding: 4px 10px; border-radius: 4px;
-  cursor: pointer; font-size: 12px;
-}
-#copyBtn:hover { background: #005f99; }
-
 /* ========================== Dropdown Menu ========================== */
 .dropdown { position: relative; display: inline-block; }
 .dropbtn {
@@ -183,6 +168,26 @@
 .dropdown-content a:hover { background: #444; }
 .dropdown:hover .dropdown-content,
 .dropdown-content:hover { display: block; }
+
+/* En la cabecera el menú se abre hacia abajo y se alinea a la derecha. */
+.dropdown--down .dropdown-content {
+  top: 100%; bottom: auto; left: auto; right: 0;
+  box-shadow: 0px 2px 8px rgba(0,0,0,0.5);
+}
+.dropdown-content a.dropdown-item {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 16px; cursor: pointer;
+}
+.dropdown-item--active { background: #37373d; }
+.dropdown-item--active > span:first-child::before { content: "✓ "; color: #4fc1ff; }
+.dropdown-item__note,
+.dropbtn__note { font-size: 12px; color: #aaa; }
+.dropbtn__note { margin-left: 8px; }
+.dropbtn:disabled { opacity: 0.7; cursor: not-allowed; }
+.dropbtn:disabled:hover { background: #3c3c3c; }
+/* Fijado, o recién elegido: no se abre aunque el cursor esté encima. */
+.dropdown--locked .dropdown-content,
+.dropdown-suppressed .dropdown-content { display: none !important; }
 
 /* ========================== Submenú ========================== */
 .submenu { position: relative; }
@@ -389,4 +394,4 @@
   color: #a6accd;
 }
 
-.verification__retry { margin-top: 8px; font-size: 11px; }
+.verification__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

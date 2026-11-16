@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import * as path from "path";
 import * as dotenv from "dotenv";
 import { CHOSEN_ECOSYSTEM_KEY, createWebviewPanel } from "./webview/webviewManager";
-import { AdapterRegistry, chooseEcosystem, selectEcosystem } from "./core/adapters";
+import { AdapterRegistry, chooseEcosystem, ecosystemOptions, selectEcosystem } from "./core/adapters";
 import type { DetectionContext } from "./core/contracts";
 import { UnityAdapter } from "./adapters/unity/unityAdapter";
 import { JavaAdapter } from "./adapters/java/javaAdapter";
@@ -92,9 +92,11 @@ export function activate(context: vscode.ExtensionContext) {
 
       await createWebviewPanel(
         context,
-        { code: document.getText(), path: document.uri.fsPath },
+        { code: document.getText(), path: document.uri.fsPath, languageId: document.languageId },
         chosen ?? selection.active,
         selection.candidates,
+        // El menú del panel ofrece todos los adaptadores, no solo los candidatos.
+        ecosystemOptions(selection),
       );
     },
   );

@@ -273,33 +273,40 @@ export function showVerification(verification, onRetry, panelId = "verificationP
 
   // Sin reintento cuando la etapa no aplica o el núcleo dice que reintentar
   // no cambiaría nada: no hay nada que volver a correr.
+  // Los botones van juntos en una fila, con el estilo del resto del panel: el
+  // que la etapa propone en azul (`primary`) y los demás en gris.
+  const actions = document.createElement("div");
+  actions.className = "verification__actions";
+
   if (
     verification.status !== "notApplicable" &&
     !verification.inProgress &&
     verification.retryable !== false
   ) {
     const retry = document.createElement("button");
-    retry.className = "verification__retry";
+    retry.className = "btn btn--secondary";
     retry.textContent = `Volver a intentar: ${verification.stageName.toLowerCase()}`;
     retry.addEventListener("click", () => {
       retry.disabled = true;
       onRetry();
     });
-    panel.appendChild(retry);
+    actions.appendChild(retry);
   }
 
   const buttons = [];
   for (const item of [].concat(action ?? [])) {
     const button = document.createElement("button");
-    button.className = "verification__retry";
+    button.className = `btn ${item.primary ? "btn--primary" : "btn--secondary"}`;
     button.textContent = item.label;
     button.addEventListener("click", () => {
       if (item.once) buttons.forEach((other) => { other.disabled = true; });
       item.run();
     });
-    panel.appendChild(button);
+    actions.appendChild(button);
     buttons.push(button);
   }
+
+  if (actions.childElementCount > 0) panel.appendChild(actions);
 }
 
 /**

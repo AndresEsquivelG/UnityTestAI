@@ -12,7 +12,12 @@ import {
 } from "../llm";
 import { artifactModelId, CLAUDE_MODELS, OPENAI_MODELS, type ModelChoice } from "../llm/models";
 import { DEFAULT_OLLAMA_MODEL, listOllamaModels } from "../llm/ollamaModels";
-import { chooseEcosystem, type ActiveEcosystem, type EcosystemCandidate } from "../core/adapters";
+import {
+  chooseEcosystem,
+  type ActiveEcosystem,
+  type EcosystemCandidate,
+  type EcosystemOption,
+} from "../core/adapters";
 import type { PreconditionFix } from "../core/contracts";
 import { applyPreconditionFix, readArtifact, UnmetPreconditions } from "../core/project";
 import {
@@ -32,6 +37,7 @@ import {
   type CheckStage,
   type EditorSelection,
   type GeneratedTest,
+  type Measure,
   type PipelineEvent,
 } from "../pipeline";
 import { runChatFixer } from "../agents/chatFixer";
@@ -39,6 +45,15 @@ import { saveAgentOutput } from "../agents/agentOutputSaver";
 
 /** Dónde se recuerda, por proyecto, el ecosistema que la persona fijó. */
 export const CHOSEN_ECOSYSTEM_KEY = "unityTestIA.chosenEcosystem";
+
+/**
+ * El archivo abierto, con el lenguaje que le asigna el editor. Es el del código
+ * que el panel muestra, que no tiene por qué ser el del adaptador activo: se
+ * puede abrir el panel sobre cualquier archivo del proyecto.
+ */
+export interface PanelSource extends EditorSelection {
+  readonly languageId: string;
+}
 
 // ── Per-panel state ────────────────────────────────────────────────────────────
 
@@ -494,6 +509,8 @@ async function handleGenerate(
   const modelId = artifactModelId(model, chosen);
   let outputRoot: string | undefined;
   let testFile: string | undefined;
+  // Lo que muestra el panel al terminar de generar, para el resumen de la copia.
+  let generation: Measure | undefined;
 
   try {
     const provider = modelProviders[model];
@@ -527,6 +544,7 @@ async function handleGenerate(
       outputTokens: 0,
     };
     const totalTokens = tokens.inputTokens + tokens.outputTokens;
+    generation = { elapsedMs, inputTokens: tokens.inputTokens, outputTokens: tokens.outputTokens };
     panel.webview.postMessage({
       command: "showResult",
       result: test.testCode,
@@ -551,7 +569,21 @@ async function handleGenerate(
     // cobertura. Que la copia falle no le quita validez a la corrida.
     if (outputRoot) {
       try {
-        archiveRun({ outputRoot, startedAt: generationStart, modelId, className, methodName, testFile });
+        archiveRun({
+          outputRoot,
+          startedAt: generationStart,
+          modelId,
+          className,
+          methodName,
+          testFile,
+          measures: {
+            generation,
+            // Con la corrección: `askOnce` suma ahí también sus tokens.
+            total: { elapsedMs: Date.now() - generationStart, ...tokenTotals(panel) },
+            reduceContext,
+            ecosystem: ecosystem.adapter.descriptor.id,
+          },
+        });
       } catch (err: any) {
         vscode.window.showWarningMessage("No se pudo guardar la copia de esta corrida: " + err.message);
       }
@@ -671,11 +703,17 @@ async function handleRunExisting(
 
 // ── Webview panel ──────────────────────────────────────────────────────────────
 
+/**
+ * @param candidates Los adaptadores que reclamaron el proyecto, de mayor a menor
+ *   confianza: el primero es el que la extensión propone.
+ * @param options Todos los que el menú ofrece, hayan reclamado el proyecto o no.
+ */
 export async function createWebviewPanel(
   context: vscode.ExtensionContext,
-  editor: EditorSelection,
+  editor: PanelSource,
   initialEcosystem: ActiveEcosystem,
   candidates: readonly EcosystemCandidate[],
+  options: readonly EcosystemOption[],
 ) {
   const panel = vscode.window.createWebviewPanel(
     "unityTestIAView",
@@ -711,13 +749,19 @@ export async function createWebviewPanel(
     version: ecosystem.adapter.descriptor.version,
     confidence: ecosystem.applicability.confidence,
     evidence: ecosystem.applicability.evidence,
+    // Falso si la persona lo eligió a mano sin que hubiera reclamado el proyecto.
+    detected: ecosystem.applicability.applicable,
+    // El lenguaje de la prueba que escribe, para resaltarla en el panel.
+    languageId: ecosystem.adapter.descriptor.languageIds[0] ?? "",
     // Con esto el panel deja vacía la clase: una función sin clase.
     moduleLevelUnits: ecosystem.adapter.capabilities.moduleLevelUnits,
-    // Con una sola candidata no hay nada que elegir y queda la insignia.
-    choices: candidates.map(({ adapter, applicability }) => ({
+    // El menú está siempre y ofrece todos los adaptadores registrados: también
+    // el que no reclamó el proyecto, marcado como tal.
+    choices: options.map(({ adapter, applicability }) => ({
       id: adapter.descriptor.id,
       displayName: adapter.descriptor.displayName,
       confidence: applicability.confidence,
+      detected: applicability.applicable,
     })),
     locked: ecosystemLocked,
   });
@@ -742,13 +786,16 @@ export async function createWebviewPanel(
   );
 
   let html = fs.readFileSync(uiPath, "utf8");
-  html = html.replace(
-    "${code}",
-    editor.code.replace(/</g, "&lt;").replace(/>/g, "&gt;"),
-  );
   html = html.replace("${logoUri}", logoUri.toString());
   html = html.replace("@@styleUri", cssUri.toString());
   html = html.replace("@@scriptUri", scriptUri.toString());
+  // El identificador del lenguaje va a un atributo y a una clase: solo letras,
+  // números y los signos que usan esos identificadores.
+  html = html.replace(/\$\{sourceLanguage\}/g, editor.languageId.replace(/[^\w#+.-]/g, ""));
+  // El código va al final y con una función: así no se le reemplaza nada que se
+  // parezca a un marcador de la plantilla, ni `$&` o `$$` pasan por patrones.
+  const code = editor.code.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  html = html.replace("${code}", () => code);
   panel.webview.html = html;
 
   void menu.then((models) =>
@@ -761,14 +808,19 @@ export async function createWebviewPanel(
       case "changeEcosystem": {
         const chosen = ecosystemLocked
           ? undefined
-          : chooseEcosystem(candidates, message.adapterId, ecosystem.rootPath);
+          : chooseEcosystem(options, message.adapterId, ecosystem.rootPath);
         if (chosen) {
           ecosystem = chosen;
-          // Volver a lo propuesto borra la elección: lo fijado solo manda si difiere.
-          await context.workspaceState.update(
-            CHOSEN_ECOSYSTEM_KEY,
-            chosen.adapter === candidates[0]?.adapter ? undefined : chosen.adapter.descriptor.id,
-          );
+          // Solo se recuerda una elección entre los que reclamaron el proyecto, y
+          // volver a lo propuesto la borra: lo fijado solo manda si difiere. Uno
+          // que no lo reclamó vale para este panel y no se guarda, así el próximo
+          // se abre otra vez con lo que la extensión detecta.
+          if (chosen.applicability.applicable) {
+            await context.workspaceState.update(
+              CHOSEN_ECOSYSTEM_KEY,
+              chosen.adapter === candidates[0]?.adapter ? undefined : chosen.adapter.descriptor.id,
+            );
+          }
         }
         // También si no se aceptó: el menú tiene que volver a lo que está activo.
         showEcosystem();

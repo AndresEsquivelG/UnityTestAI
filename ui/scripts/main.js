@@ -11,6 +11,7 @@ import {
   setClassOptional,
 } from "./stepper.js";
 import { setModels, getSelectedModel } from "./modelMenu.js";
+import { setEcosystemMenu } from "./ecosystemMenu.js";
 import { initJsonLoader } from "./managers/jsonLoaderManager.js";
 import {
   showChatUI,
@@ -41,7 +42,8 @@ window.vscode = vscode;
 ============================ */
 
 const toggleBtn = document.getElementById("toggleBtn"); // Botón para mostrar/ocultar bloque de código
-const codeContainer = document.getElementById("codeContainer"); // Contenedor del código fuente (C#)
+const codeContainer = document.getElementById("codeContainer"); // Contenedor del código fuente del archivo abierto
+const langLabel = document.getElementById("langLabel"); // Lenguaje del archivo abierto
 const generateBtn = document.getElementById("generateBtn"); // Botón para generar las pruebas
 const resultContainer = document.getElementById("resultContainer"); // Contenedor del resultado del LLM
 const copyBtn = document.getElementById("copyBtn"); // Botón para copiar el resultado del LLM
@@ -58,8 +60,28 @@ const chatSendBtn = document.getElementById("chatSendBtn"); // Botón para envia
 const reduceContextToggle = document.getElementById("reduceContextToggle"); // Toggle de contexto reducido
 const reduceContextCaption = document.getElementById("reduceContextCaption"); // Etiqueta del toggle
 const contextToggleBar = document.getElementById("contextToggleBar"); // Barra del toggle de contexto
-const ecosystemBadge = document.getElementById("ecosystemBadge"); // Ecosistema detectado
-const ecosystemSelect = document.getElementById("ecosystemSelect"); // Menú, si hay más de uno
+const ecosystemMenuContainer = document.getElementById("ecosystemMenuContainer"); // Menú del adaptador
+
+/**
+ * Lenguaje de la prueba que escribe el adaptador activo, para resaltarla. Lo
+ * manda la extensión con el ecosistema y cambia si se elige otro adaptador.
+ */
+let resultLanguage = "";
+
+/**
+ * Nombre con el que se muestra un lenguaje: «C#» para `csharp`. Lo da el
+ * resaltador, que ya conoce los lenguajes; así el panel no lleva una lista
+ * propia, y un lenguaje que no conozca se muestra con su identificador.
+ */
+function languageName(languageId) {
+  const known = languageId && window.hljs && hljs.getLanguage ? hljs.getLanguage(languageId) : undefined;
+  return (known && known.name) || languageId || "Código";
+}
+
+// El archivo abierto puede ser de cualquier lenguaje: la etiqueta dice cuál.
+if (langLabel) {
+  langLabel.textContent = languageName(document.body.dataset.sourceLanguage);
+}
 
 function getReduceContext() {
   return reduceContextToggle ? reduceContextToggle.checked : true;
@@ -162,7 +184,7 @@ stepInput.addEventListener("keydown", (e) => {
    Interacción con la UI
 ============================ */
 
-// Alternar visibilidad del bloque de código fuente (Asset C#)
+// Alternar visibilidad del bloque de código fuente
 toggleBtn.addEventListener("click", () => {
   toggleElement(codeContainer, "collapsed");
   toggleBtn.textContent = codeContainer.classList.contains("collapsed")
@@ -256,10 +278,13 @@ function showExistingTest(message) {
 
   const actions = document.createElement("div");
   actions.className = "existing-test__actions";
+  // Medir la que está es lo que se propone: no gasta tokens.
   const run = document.createElement("button");
+  run.className = "btn btn--primary";
   run.textContent = "Ejecutar y medir";
   run.addEventListener("click", startRunExisting);
   const generate = document.createElement("button");
+  generate.className = "btn btn--secondary";
   generate.textContent = "Generar otra";
   generate.addEventListener("click", startGeneration);
   actions.append(run, generate);
@@ -303,69 +328,27 @@ function showGenTokens(total) {
 }
 
 /* ============================
-   Ecosistema detectado
+   Adaptador activo
 ============================ */
 
 /**
- * Muestra contra qué ecosistema se va a generar. El texto lo compone el
- * adaptador; aquí solo se presenta, junto con los marcadores que lo
- * sustentan, para que una detección equivocada se pueda diagnosticar.
+ * Muestra con qué adaptador se va a generar, en el menú de la cabecera. El
+ * texto lo compone el adaptador; aquí solo se presenta. Quien decide si un
+ * cambio vale es la extensión, que responde con el ecosistema que quedó.
  */
 function showEcosystem(ecosystem) {
-  if (!ecosystemBadge || !ecosystem) return;
+  if (!ecosystem) return;
 
-  ecosystemBadge.textContent = ecosystem.displayName;
+  setEcosystemMenu(ecosystem, ecosystemMenuContainer, (adapterId) =>
+    vscode.postMessage({ command: "changeEcosystem", adapterId })
+  );
 
-  const confidence = Math.round((ecosystem.confidence ?? 0) * 100);
-  const evidence = (ecosystem.evidence ?? []).join(", ");
-
-  const tooltip = [`Ecosistema detectado con ${confidence}% de confianza`];
-  if (evidence) tooltip.push(`Marcadores: ${evidence}`);
-  tooltip.push(`Adaptador ${ecosystem.version}`);
-  ecosystemBadge.title = tooltip.join("\n");
-
-  showEcosystemChoices(ecosystem, tooltip);
+  resultLanguage = ecosystem.languageId || "";
 
   // Si acepta funciones sin clase, la clase se puede dejar vacía. Solo cambia
   // la etiqueta: lo que la persona ya escribió queda.
   setClassOptional(ecosystem.moduleLevelUnits === true);
   if (getStepperState().step === 0) stepLabel.textContent = classStepLabel();
-}
-
-/**
- * Con una sola candidata queda la insignia. Con más, un menú con la activa ya
- * elegida; quien decide si el cambio vale es el backend, que responde con el
- * ecosistema que quedó.
- */
-function showEcosystemChoices(ecosystem, tooltip) {
-  const choices = ecosystem.choices ?? [];
-  const canChoose = ecosystemSelect && choices.length > 1;
-
-  ecosystemBadge.style.display = canChoose ? "none" : "inline-flex";
-  if (!ecosystemSelect) return;
-  ecosystemSelect.style.display = canChoose ? "inline-block" : "none";
-  if (!canChoose) return;
-
-  ecosystemSelect.replaceChildren(
-    ...choices.map((choice) => {
-      const option = document.createElement("option");
-      option.value = choice.id;
-      option.textContent = `${choice.displayName} (${Math.round(choice.confidence * 100)} %)`;
-      return option;
-    })
-  );
-  ecosystemSelect.value = ecosystem.id;
-  ecosystemSelect.disabled = ecosystem.locked === true;
-  ecosystemSelect.title = [
-    ...tooltip,
-    ...(ecosystem.locked ? ["Se fijó al empezar a generar. Para cambiarlo, abrí otro panel."] : []),
-  ].join("\n");
-}
-
-if (ecosystemSelect) {
-  ecosystemSelect.addEventListener("change", () => {
-    vscode.postMessage({ command: "changeEcosystem", adapterId: ecosystemSelect.value });
-  });
 }
 
 /* ============================
@@ -420,7 +403,7 @@ window.addEventListener("message", (event) => {
     case "showResult":
       hideLoadingUI();
       clearAgentPipeline();
-      renderResult(message.result, resultContainer, copyBtn);
+      renderResult(message.result, resultContainer, copyBtn, resultLanguage);
       showGenTime(message.elapsedMs);
       showGenTokens(message.totalTokens);
       showChatUI();
@@ -428,7 +411,7 @@ window.addEventListener("message", (event) => {
 
     case "updateResult": {
       // Chat Fixer correction — update the code panel WITHOUT clearing the agent pipeline
-      renderResult(message.result, resultContainer, copyBtn);
+      renderResult(message.result, resultContainer, copyBtn, resultLanguage);
       // Flash the result card green to signal the update
       const card = resultContainer.closest
         ? resultContainer.closest("[id]")
@@ -469,6 +452,7 @@ window.addEventListener("message", (event) => {
         message.reportAvailable
           ? {
               label: "Abrir informe",
+              primary: true,
               run: () => vscode.postMessage({ command: "openCoverageReport" }),
             }
           : undefined
@@ -497,6 +481,7 @@ window.addEventListener("message", (event) => {
           ? [
               {
                 label: message.fixLabel,
+                primary: true,
                 once: true,
                 run: () => vscode.postMessage({ command: "applyPreconditionFix" }),
               },
@@ -520,6 +505,7 @@ window.addEventListener("message", (event) => {
     case "preconditionFixed":
       showVerification(message.verification, () => {}, "verificationPanel", {
         label: "Generar la prueba",
+        primary: true,
         once: true,
         run: () => {
           showLoadingUI();
@@ -530,7 +516,7 @@ window.addEventListener("message", (event) => {
 
     case "showDependencyResult":
       hideLoadingUI();
-      renderResult(message.result, resultContainer, copyBtn, true);
+      renderResult(message.result, resultContainer, copyBtn, resultLanguage);
       showChatUI();
       break;
     /* ----------------------------------------

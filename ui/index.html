@@ -11,30 +11,32 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/vs2015.min.css"
     />
   </head>
-  <body>
+  <!-- El lenguaje del archivo abierto lo inyecta la extensión, como el código -->
+  <body data-source-language="${sourceLanguage}">
     <header>
       <!-- Logo  -->
       <img src="${logoUri}" alt="UnityTestIA Logo" class="logo" />
-      <!-- Ecosistema detectado en el proyecto abierto -->
-      <span id="ecosystemBadge" class="ecosystem-badge" style="display: none"></span>
-      <!-- Reemplaza a la insignia cuando más de un ecosistema reclama el proyecto -->
-      <select id="ecosystemSelect" class="ecosystem-select" aria-label="Ecosistema" style="display: none"></select>
+      <!-- Adaptador con el que se genera: el que eligió la extensión, y un menú para cambiarlo -->
+      <div class="header-tools">
+        <span class="header-caption">Adaptador</span>
+        <div class="select-group" id="ecosystemMenuContainer"></div>
+      </div>
     </header>
 
     <main>
-      <!-- ================= Sección de código fuente C# del editor ================= -->
+      <!-- ================= Sección de código fuente del editor ================= -->
       <div class="card">
         <div class="card-header">
-          <!-- Etiqueta del lenguaje mostrado -->
-          <span class="lang-label">C#</span>
+          <!-- Lenguaje del archivo abierto; el nombre lo pone main.js -->
+          <span class="lang-label" id="langLabel"></span>
           <div>
             <!-- Botón que alterna entre mostrar/ocultar el bloque de código -->
-            <button id="toggleBtn">Mostrar código</button>
+            <button id="toggleBtn" class="btn btn--secondary">Mostrar código</button>
           </div>
         </div>
         <!-- Contenedor del código que se oculta/expande dinámicamente -->
         <div id="codeContainer" class="collapsed">
-          <pre><code class="language-cs">${code}</code></pre>
+          <pre><code class="language-${sourceLanguage}">${code}</code></pre>
         </div>
       </div>
       <!-- ================= Sección de resultado del LLM ================= -->
@@ -44,7 +46,7 @@
           <span id="genTimeBadge" class="gen-time-badge" style="display: none"></span>
           <span id="genTokenBadge" class="gen-token-badge" style="display: none"></span>
           <!-- Botón para copiar el resultado del LLM -->
-          <button id="copyBtn">Copiar</button>
+          <button id="copyBtn" class="btn btn--primary">Copiar</button>
         </div>
         <!-- Contenedor del resultado -->
         <div id="resultContainer">[Respuesta]</div>
