@@ -2,26 +2,25 @@ import { z } from "zod";
 import type { AnalysisSchemaExtension, UnitTarget } from "../../../core/contracts";
 
 /**
- * OP-09 — Extensión del esquema de análisis del ecosistema Python.
+ * OP-09 — Extension of the analysis schema for the Python ecosystem.
  *
- * El prompt del analizador le pide al modelo cuatro cosas que solo existen en
- * Python (ver `codeAnalyzer.ts`): los atributos que `__init__` no crea, lo que
- * la prueba tiene que reemplazar con `monkeypatch`, las líneas de `import` y
- * cómo se crea cada clase. Sin esta extensión, el esquema común las
- * descartaría al validar la respuesta y el generador no las vería nunca: es el
- * mismo motivo por el que la tiene Java.
+ * The analyzer's prompt asks the model for four things that only exist in
+ * Python (see `codeAnalyzer.ts`): the attributes `__init__` does not create,
+ * what the test has to replace with `monkeypatch`, the `import` lines and how
+ * each class is created. Without this extension, the common schema would drop
+ * them when validating the answer and the generator would never see them: it is
+ * the same reason Java has one.
  *
- * Además presenta las ramas inalcanzables, que son un campo del núcleo pero
- * cuya redacción nombra construcciones de Python.
+ * It also presents the unreachable branches, which are a core field but whose
+ * wording names Python constructs.
  *
- * La forma de instanciar es texto libre y no una enumeración cerrada, por la
- * misma razón que en Java: los valores se los dicta al modelo el perfil, y un
- * valor fuera de la lista no debería tirar el análisis entero.
+ * The way to instantiate is free text and not a closed enumeration, for the
+ * same reason as in Java: the profile dictates the values to the model, and a
+ * value outside the list should not throw away the whole analysis.
  *
- * Con una función sin clase (tercera parte), `lateAttributes` trae las
- * variables del módulo que la prueba prepara, y la ficha que manda sobre la
- * lista previa es FUNCTION FACTS: la presentación lo dice así. Con clase no
- * cambia ni una letra.
+ * With a function outside a class, `lateAttributes` carries the module
+ * variables the test prepares, and the facts that override the earlier list are
+ * FUNCTION FACTS: the presentation says so. With a class, not a letter changes.
  */
 
 const lateAttributeSchema = z.object({

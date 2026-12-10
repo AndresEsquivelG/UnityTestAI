@@ -14,27 +14,26 @@ import { REVIEW_SCRIPT, parseReview } from "./review";
 import type { PythonRunResult, PythonRuntime } from "./runtime";
 
 /**
- * OP-13 — Comprobación de importabilidad: que la prueba se lea y se pueda
- * importar, con todo lo que importa, antes de ejecutarla. Es el equivalente
- * de la compilación en un lenguaje que no compila.
+ * OP-13 — Import check: the test can be read and imported, with everything it
+ * imports, before it runs. It is the equivalent of compiling in a language
+ * that does not compile.
  *
- * Dos pasos, los dos siempre:
+ * Two steps, always both:
  *
- *   1. **el revisor** (`review.ts`) junta todos los errores de importación y
- *      los nombres sin definir, también los de adentro de las funciones;
- *   2. **`pytest --collect-only`** importa la prueba como lo hará al
- *      ejecutarla, sin correr ninguna, y ve lo que el revisor no: un error al
- *      ejecutar el código del módulo que no sea un nombre, o un problema de la
- *      configuración de pytest. Es el que tiene la última palabra.
+ *   1. **the reviewer** (`review.ts`) gathers all the import errors and
+ *      undefined names, including those inside functions;
+ *   2. **`pytest --collect-only`** imports the test as it will when running
+ *      it, without running any test, and sees what the reviewer does not: an
+ *      error while running the module's code that is not a name, or a problem
+ *      in pytest's configuration. It has the last word.
  *
- * Los errores se juntan sin repetir: el primero de pytest suele ser uno que el
- * revisor ya vio. Cada uno lleva el nombre de la excepción como código
- * (`ModuleNotFoundError`, `NameError`), que es lo que el criterio de HU-19 pide
- * y `javac` no da.
+ * The errors are merged without repeats: pytest's first one is usually one the
+ * reviewer already saw. Each one carries the exception's name as its code
+ * (`ModuleNotFoundError`, `NameError`).
  *
- * Los códigos de salida de pytest, comprobados: 0 bien, 2 un archivo que no se
- * pudo importar, 4 mal llamado (el archivo no existe), 5 cero pruebas. Medido
- * en `python-patterns`: el revisor 0,3 s y pytest 0,6 s.
+ * pytest's exit codes, checked: 0 fine, 2 a file that could not be imported,
+ * 4 wrong usage (the file does not exist), 5 zero tests. The reviewer takes
+ * about 0.3 s and pytest about 0.6 s.
  */
 
 const CHECK: PythonActivity = { doing: "comprobar la prueba", retry: "la comprobación" };

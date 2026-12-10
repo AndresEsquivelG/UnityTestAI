@@ -361,7 +361,7 @@ describe("adaptador de Python", () => {
     });
 
     it("el analizador tampoco sugiere una clase auxiliar con un nombre que empiece con Test", async () => {
-      // En la primera prueba con Ctrl+F5 sugirió `class TestPet(Pet)`, y el generador lo copió.
+      // Otherwise it may suggest `class TestPet(Pet)`, and the generator copies it.
       const template = await fsp.readFile(path.resolve(__dirname, "..", "prompts", "codeAnalyzerPrompt.txt"), "utf8");
       const composed = composeTemplate(template, adapter.getPromptProfile(project));
 

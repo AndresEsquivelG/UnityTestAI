@@ -16,19 +16,18 @@ import { createPythonFixture, type PythonFixture } from "./support/pythonFixture
 import { fakePythonRuntime } from "./support/pythonRunOutputs";
 
 /**
- * El pipeline entero sobre el adaptador de Python, con un modelo «de libreto»
- * como el de `javaPipeline.test.ts`.
+ * The whole pipeline on the Python adapter, with a scripted model like the one
+ * in `javaPipeline.test.ts`.
  *
- * No mide la calidad de la prueba: comprueba que la generación encadena las
- * operaciones de Python de punta a punta. El resolutor pide la dependencia con
- * su nombre con puntos, el analizador devuelve los campos propios de Python y
- * el generador los recibe, la ficha llega con la línea que importa la clase, y
- * la prueba queda escrita en `tests/` sin el cercado. Después la comprueba, la
- * ejecuta y la mide con un Python de mentira (`pythonRunOutputs.ts`).
+ * It does not measure the test's quality: it checks that generation chains the
+ * Python operations end to end. The resolver asks for the dependency by its
+ * dotted name, the analyzer returns the Python-only fields and the generator
+ * receives them, the facts arrive with the line that imports the class, and
+ * the test is written in `tests/` without the fence. Then it checks, runs and
+ * measures it with a fake Python (`pythonRunOutputs.ts`).
  *
- * También con una función sin clase (tercera parte): la ficha de la función,
- * los prompts sin ninguna clase, el desempate por el archivo abierto y la
- * cobertura de la función.
+ * Also with a function outside a class: the function's facts, prompts with no
+ * class at all, the tie-break by the open file and the function's coverage.
  */
 
 /** Lo que devolvería un modelo: con cercado. */

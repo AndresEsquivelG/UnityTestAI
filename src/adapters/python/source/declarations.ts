@@ -1,21 +1,22 @@
 import { scanPythonSource, type ScannedSource, type SourceLine } from "./masking";
 
 /**
- * Declaraciones de clases y funciones en código Python.
+ * Class and function declarations in Python code.
  *
- * No es un analizador sintáctico: reconoce un `class` o un `def` al principio
- * de una instrucción, sobre el código ya enmascarado, y ubica su final por la
- * sangría. Un bloque termina antes de la primera instrucción que empieza en su
- * misma columna o más a la izquierda. Las líneas en blanco, los comentarios y
- * las que continúan una instrucción no cuentan, igual que para Python.
+ * It is not a parser: it recognizes a `class` or a `def` at the start of a
+ * statement, on the already masked code, and finds its end by indentation. A
+ * block ends before the first statement that starts in its same column or
+ * further left. Blank lines, comments and lines that continue a statement do
+ * not count, just as for Python.
  *
- * Cada bloque sabe dentro de cuál está. De eso sale lo que en Java salía de las
- * llaves: un método es un `def` cuyo padre es la clase; una función de módulo
- * no tiene padre; y una función definida dentro de otra tiene por padre esa
- * función, así que no se confunde con ninguna de las dos (lo pide HU-24).
+ * Each block knows which one it is inside. That gives what braces gave in Java:
+ * a method is a `def` whose parent is the class; a module function has no
+ * parent; and a function defined inside another one has that function as its
+ * parent, so it is not confused with either.
  *
- * Un `def` dentro de un `if` o de un `try` del módulo sigue siendo del módulo:
- * esas instrucciones no son bloques de esta lista, y no cambian el ámbito.
+ * A `def` inside a module-level `if` or `try` still belongs to the module:
+ * those statements are not blocks of this list, and they do not change the
+ * scope.
  */
 
 export interface SourceRange {

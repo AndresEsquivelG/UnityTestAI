@@ -210,10 +210,9 @@ function readCalls(outline: PythonOutline, info: ClassInfo, unit: PythonBlock): 
       if (declared.length === 0) {
         if (called) {
           seen.add(name);
-          // Llamar a un atributo no es llamar a un método heredado: en
-          // `PetShop.buy_pet`, `self.pet_factory(name)` llama a la fábrica que
-          // recibió `__init__`, y la ficha decía que era heredado de una clase
-          // base que `PetShop` no tiene (2026-10-26, con qwen2.5:14b).
+          // Calling an attribute is not calling an inherited method:
+          // `self.factory(name)` calls whatever `__init__` received, not a
+          // method of a base class the class may not even have.
           if (assigned.has(name) || info.classAttributes.includes(name) || isDunder(name)) {
             stored.push({ name, args: callArguments(outline, open) });
           } else {
@@ -490,9 +489,9 @@ function instantiation(info: ClassInfo, unit: PythonBlock): string {
 }
 
 /**
- * Los parámetros que van después de un `*` solo, que se pasan por nombre. Se
- * nombran solo si los hay: en la primera prueba con Ctrl+F5 la ficha lo decía
- * de un `__init__` que no tenía ninguno.
+ * The parameters after a bare `*`, which are passed by name. They are named
+ * only if there are any: otherwise the facts would claim keyword-only
+ * parameters for an `__init__` that has none.
  */
 export function keywordOnlyNote(constructor: PythonBlock): string {
   const parameters = splitTopLevel(constructor.parameters);
@@ -609,10 +608,11 @@ function describeCalls(outline: PythonOutline, info: ClassInfo, unit: PythonBloc
 }
 
 /**
- * De dónde sale lo que se llama sobre un atributo. Si el método que lo guarda
- * lo recibió como parámetro, se dice con qué argumentos se va a llamar lo que
- * se le pase: es lo que el modelo tiene que saber para pasar una clase o una
- * función que sirva (en `PetShop`, `PetShop(Dog)`).
+ * Where what is called on an attribute comes from. If the method that stores
+ * it received it as a parameter, the facts say with which arguments whatever is
+ * passed will be called: that is what the model needs to know to pass a class
+ * or a function that works (for example, `Shop(Dog)` for a shop that builds
+ * the animals it sells).
  */
 function describeStored(outline: PythonOutline, info: ClassInfo, call: { name: string; args: string }): string {
   const className = info.block.name;

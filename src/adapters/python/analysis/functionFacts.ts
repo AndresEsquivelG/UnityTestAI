@@ -22,14 +22,14 @@ import {
 } from "./classFacts";
 
 /**
- * OP-18 — Ficha de una función de módulo, sin clase (HU-24, tercera parte).
+ * OP-18 — Facts for a module function, outside any class.
  *
- * Es la ficha de la clase sin lo que solo tiene una clase: no hay instancia que
- * crear, ni atributos que `__init__` no crea, ni nombres que Python cambia. Lo
- * que queda pesa igual: la línea que la importa, que ningún agente puede
- * deducir; cómo se llama; las variables del módulo que lee o cambia, que
- * comparten todas las pruebas; y las funciones del módulo que llama, con el
- * código de las que empiezan con `_`, que son parte de la unidad.
+ * They are the class facts without what only a class has: there is no instance
+ * to create, no attributes that `__init__` does not create, no names Python
+ * mangles. What is left matters just as much: the line that imports it, which
+ * no agent can deduce; how it is called; the module variables it reads or
+ * changes, which all the tests share; and the module functions it calls, with
+ * the code of those starting with `_`, which are part of the unit.
  */
 
 const NAME = String.raw`[\p{L}_][\p{L}\p{N}_]*`;

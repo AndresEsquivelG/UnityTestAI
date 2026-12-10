@@ -1,18 +1,16 @@
 import type { PythonFragments } from "./fragments";
 
 /**
- * Fragmentos del analizador de código (`codeAnalyzerPrompt.txt`).
+ * Fragments for the code analyzer (`codeAnalyzerPrompt.txt`).
  *
- * Varios describen campos del análisis que solo existen en Python —los
- * atributos que `__init__` no crea, lo que hay que reemplazar con
- * `monkeypatch` y las líneas de `import`—. Esos campos los declara la
- * extensión del esquema (`analysisSchema.ts`, OP-09): sin ella, lo que el
- * modelo calcula se descartaría al validar la respuesta y no llegaría al
- * generador.
+ * Several describe analysis fields that only exist in Python —the attributes
+ * `__init__` does not create, what has to be replaced with `monkeypatch` and
+ * the `import` lines—. Those fields are declared by the schema extension
+ * (`analysisSchema.ts`, OP-09): without it, what the model works out would be
+ * dropped when validating the answer and would never reach the generator.
  *
- * Python no declara tipos, así que el analizador también los deduce: del uso,
- * de los valores por defecto, de las anotaciones y de la documentación del
- * método. Es lo que pide HU-26.
+ * Python does not declare types, so the analyzer deduces them too: from usage,
+ * default values, annotations and the method's documentation.
  */
 export const CODE_ANALYZER_FRAGMENTS = {
   /**
@@ -118,15 +116,14 @@ D. \`<method-name>\` itself, if its name starts with \`_\`:
    If no project name needs an import, return [].`,
 
   /**
-   * Cómo se instancia cada clase. En Python la trampa no es un operador sino
-   * lo que no se puede llamar: una clase abstracta y una enumeración. Y los
-   * tipos de los argumentos se deducen, porque no están declarados.
+   * How each class is instantiated. In Python the trap is not an operator but
+   * what cannot be called: an abstract class and an enumeration. And argument
+   * types are deduced, because they are not declared.
    *
-   * La regla del nombre de la clase auxiliar está también aquí, y no solo en
-   * el generador y el validador: en la primera prueba con Ctrl+F5
-   * (`PetShop.buy_pet`, 2026-10-24) el analizador sugirió `class TestPet(Pet)`,
-   * el generador lo copió porque toma la lista previa como autoridad, y lo
-   * tuvo que corregir el validador.
+   * The rule for naming the helper class is here too, and not only in the
+   * generator and the validator: otherwise the analyzer may suggest
+   * `class TestPet(Pet)`, the generator copies it because it takes the earlier
+   * list as authoritative, and only the validator fixes it.
    */
   analyzerPreFlight: `A. TYPE INSTANTIATIONS — For EVERY class that the test will need to create
    (target class AND all helper types: collaborators, value objects, etc.):

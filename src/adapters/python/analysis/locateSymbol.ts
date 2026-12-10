@@ -18,20 +18,20 @@ import {
 const MAX_LISTED_FILES = 3;
 
 /**
- * OP-05 — Localización de la unidad bajo prueba.
+ * OP-05 — Locating the unit under test.
  *
- * Busca la declaración en todo el proyecto, no solo en el archivo abierto.
- * Distingue el ámbito de cada `def`, como pide HU-24:
+ * It looks for the declaration in the whole project, not only in the open
+ * file. It tells apart the scope of each `def`:
  *
- *   · con clase, solo cuentan los métodos de esa clase: ni una función de
- *     módulo con el mismo nombre, ni una función definida dentro de un
- *     método, ni el método de una clase anidada;
- *   · sin clase, solo cuentan las funciones de módulo.
+ *   · with a class, only that class's methods count: not a module function
+ *     with the same name, nor a function defined inside a method, nor the
+ *     method of a nested class;
+ *   · without a class, only module functions count.
  *
- * En Python no hay sobrecargas: la segunda declaración con el mismo nombre
- * reemplaza a la primera, así que de cada archivo cuenta la última. Puede haber
- * varias candidatas igual, si dos módulos declaran una clase o una función con
- * el mismo nombre; elegir entre ellas es de quien llama.
+ * Python has no overloads: the second declaration with the same name replaces
+ * the first, so from each file the last one counts. There may still be several
+ * candidates, if two modules declare a class or a function with the same name;
+ * choosing between them is up to the caller.
  */
 export async function locatePythonSymbol(
   project: ProjectModel,

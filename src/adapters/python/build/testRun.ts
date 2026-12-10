@@ -16,20 +16,18 @@ import { isCollectionFailure, parseJUnitReport } from "./junitReport";
 import type { PythonRunResult, PythonRuntime } from "./runtime";
 
 /**
- * OP-14 — Ejecución de la prueba generada con pytest, y si se pide, la
- * cobertura de esa misma corrida con coverage.
+ * OP-14 — Running the generated test with pytest and, if asked, the coverage
+ * of that same run with coverage.
  *
- * Se ejecuta solo el archivo de la prueba, por su ruta. El resultado se lee
- * del informe JUnit, no de la consola. Con cobertura, pytest corre adentro de
- * `coverage run`, que devuelve el mismo código de salida, y después
- * `coverage json` deja el informe que lee OP-15. Una prueba que falla también
- * se mide: coverage guarda los datos igual.
+ * Only the test file runs, by its path. The result is read from the JUnit
+ * report, not from the console. With coverage, pytest runs inside
+ * `coverage run`, which returns the same exit code, and then `coverage json`
+ * leaves the report OP-15 reads. A failing test is measured too: coverage
+ * stores the data anyway.
  *
- * Todo lo que se escribe (el informe, los datos y la configuración de
- * coverage) va a una carpeta temporal que se borra al terminar: en el
- * proyecto no queda nada.
- *
- * Medido en `python-patterns`: 0,5 a 0,9 s, y 1,2 s midiendo.
+ * Everything written (the report, the data and coverage's configuration) goes
+ * to a temporary folder that is deleted at the end: nothing is left in the
+ * project.
  */
 
 const RUN_TESTS: PythonActivity = { doing: "ejecutar las pruebas", retry: "la ejecución" };

@@ -3,11 +3,11 @@ import type { PythonInterpreter } from "./interpreter";
 import type { PythonRunResult } from "./runtime";
 
 /**
- * Por qué no se pudo comprobar, ejecutar o medir, dicho de forma que la
- * persona sepa qué falta y cómo resolverlo.
+ * Why the test could not be checked, run or measured, said so that the user
+ * knows what is missing and how to fix it.
  *
- * Cada caso sale de la prueba a mano del 2026-10-25 (Python 3.14.3, pytest
- * 9.1.1, coverage 7.17.0, Windows), provocado a propósito.
+ * Each case was reproduced on purpose with Python 3.14.3, pytest 9.1.1 and
+ * coverage 7.17.0 on Windows.
  */
 
 /** Cómo se nombra, en los avisos, lo que la corrida iba a hacer. */

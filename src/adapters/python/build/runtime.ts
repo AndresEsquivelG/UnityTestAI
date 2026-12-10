@@ -51,18 +51,17 @@ export interface PythonRunResult {
 const MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
 
 /**
- * El entorno de cada corrida:
+ * The environment of every run:
  *
- *   · `PYTHONUTF8=1`: sin esto, la salida que va a otro programa llega en la
- *     codificación de Windows (página 1252), y la «é» de una ruta llega como
- *     un byte suelto (comprobado con Python 3.14);
- *   · `PYTHONDONTWRITEBYTECODE=1`: que no queden carpetas `__pycache__` en el
- *     proyecto;
- *   · la carpeta de importación delante de `PYTHONPATH`: con la forma con
- *     `src/`, sin ella no se encuentra ningún módulo del proyecto (comprobado
- *     con `humanize`);
- *   · sin `PYTEST_ADDOPTS`: es el mismo `addopts` del proyecto, puesto en una
- *     variable, y se anula por el mismo motivo (ver `commands.ts`).
+ *   · `PYTHONUTF8=1`: without it, output going to another program arrives in
+ *     the Windows encoding (code page 1252), and the «é» of a path arrives as
+ *     a stray byte (checked with Python 3.14);
+ *   · `PYTHONDONTWRITEBYTECODE=1`: no `__pycache__` folders are left in the
+ *     project;
+ *   · the import folder in front of `PYTHONPATH`: with the `src/` layout,
+ *     without it no module of the project is found;
+ *   · no `PYTEST_ADDOPTS`: it is the project's `addopts` put in a variable,
+ *     and it is cleared for the same reason (see `commands.ts`).
  */
 export function pythonEnvironment(env: NodeJS.ProcessEnv, importRoot: string, delimiter: string): NodeJS.ProcessEnv {
   const extended: NodeJS.ProcessEnv = {};

@@ -12,16 +12,15 @@ import {
 } from "./layout";
 
 /**
- * OP-04 — Modelo del proyecto Python.
+ * OP-04 — Model of the Python project.
  *
- * A diferencia de Java, el código no cuelga de una carpeta fija: en la forma
- * plana los paquetes están en la raíz, junto a todo lo demás. Por eso se
- * recorre el proyecto entero y lo que no es del proyecto se excluye: los
- * entornos virtuales, las cachés y lo que deja la construcción
- * (`layout.ts`). Es lo que pide HU-23.
+ * Unlike Java, the code does not hang from a fixed folder: in the flat layout
+ * the packages are at the root, next to everything else. That is why the whole
+ * project is walked and what does not belong to it is excluded: virtual
+ * environments, caches and build output (`layout.ts`).
  *
- * La carpeta de pruebas se declara aunque todavía no exista: es donde va a ir
- * la prueba generada, y el adaptador la necesita para ubicarla.
+ * The test folder is declared even if it does not exist yet: it is where the
+ * generated test will go, and the adapter needs it to place it.
  */
 
 export async function buildPythonProjectModel(

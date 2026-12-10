@@ -7,22 +7,22 @@ import { interpreterMissing, virtualEnvironmentBroken } from "./blockers";
 import type { PythonRuntime } from "./runtime";
 
 /**
- * Qué Python usa el proyecto, y qué tiene instalado.
+ * Which Python the project uses, and what it has installed.
  *
- * **El entorno virtual del proyecto primero.** Ahí están las bibliotecas que
- * el proyecto necesita; con otro Python, la prueba fallaría al importarlas
- * aunque pytest estuviera. Un entorno se reconoce por su contenido, como en el
- * resto del adaptador, y no por su nombre. Si el proyecto tiene uno y no
- * arranca, se dice eso: usar otro Python escondería el problema.
+ * **The project's virtual environment first.** That is where the libraries the
+ * project needs are; with another Python, the test would fail to import them
+ * even if pytest were there. An environment is recognized by its contents, as
+ * in the rest of the adapter, not by its name. If the project has one and it
+ * does not start, that is what is reported: using another Python would hide
+ * the problem.
  *
- * **Si no tiene, el de la máquina:** `python` del PATH y, en Windows, el
- * lanzador `py`. Cada uno se prueba antes de usarlo, porque en Windows
- * `python` puede ser el atajo de la Tienda, que no es un Python: termina con
- * el código 9009 y «no se encontró Python» (comprobado en esta máquina, con
- * `python3`).
+ * **Otherwise, the machine's:** `python` from the PATH and, on Windows, the
+ * `py` launcher. Each one is tried before it is used, because on Windows
+ * `python` may be the Store shortcut, which is not a Python: it ends with code
+ * 9009 and «Python was not found».
  *
- * La prueba pregunta además si están pytest y coverage, para decir qué falta
- * antes de lanzar nada.
+ * The check also asks whether pytest and coverage are installed, to say what
+ * is missing before launching anything.
  */
 
 export interface PythonInterpreter {

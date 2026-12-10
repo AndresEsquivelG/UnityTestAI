@@ -1,17 +1,16 @@
 import type { PythonFragments } from "./fragments";
 
 /**
- * Lo que cambia del perfil cuando la unidad bajo prueba es una función de
- * módulo, sin clase (HU-24, tercera parte).
+ * What changes in the profile when the unit under test is a module function,
+ * outside any class.
  *
- * Cada fragmento reemplaza al del mismo nombre de los otros archivos, y solo
- * esos: lo que conserva el recorte, cómo crear el objeto bajo prueba, los
- * nombres que Python cambia dentro de una clase, los atributos que `__init__`
- * no crea y el nombre del bloque de la ficha, que sin clase es FUNCTION FACTS.
- * Todo lo demás —pytest, una
- * aserción por prueba, las clases auxiliares, `monkeypatch`— vale igual para
- * una función. Con clase no se usa ninguno, así que el prompt de un método no
- * cambia ni una letra (decidido por Andrés el 2026-10-26).
+ * Each fragment replaces the one with the same name in the other files, and
+ * only those: what the slice keeps, how to create the object under test, the
+ * names Python mangles inside a class, the attributes `__init__` does not
+ * create and the name of the facts block, which without a class is FUNCTION
+ * FACTS. Everything else —pytest, one assertion per test, helper classes,
+ * `monkeypatch`— applies to a function just the same. With a class none of
+ * them is used, so a method's prompt does not change by a single letter.
  */
 export const MODULE_FUNCTION_FRAGMENTS = {
   // ── Recortador ─────────────────────────────────────────────────────────────

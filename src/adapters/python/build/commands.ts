@@ -2,42 +2,41 @@ import * as path from "path";
 import type { ArtifactSpec } from "../../../core/contracts";
 
 /**
- * Qué se le pide a pytest y a coverage. Comprobado con pytest 9.1.1 y
- * coverage 7.17.0 sobre copias de `python-patterns` y `humanize`.
+ * What pytest and coverage are asked to do. Checked with pytest 9.1.1 and
+ * coverage 7.17.0.
  */
 
 /** Holgado: Python arranca en una décima de segundo, pero un módulo puede tardar en importarse. */
 export const PYTHON_TIMEOUT_MS = 3 * 60 * 1000;
 
 /**
- * Lo que va en cada corrida de pytest:
+ * What goes into every pytest run:
  *
- *   · `-m pytest` y no el ejecutable `pytest`: `-m` pone la raíz en el camino
- *     de búsqueda de módulos, y así la prueba importa los del proyecto haya o
- *     no `tests/__init__.py` (comprobado: con el ejecutable y sin ese archivo,
- *     «No module named 'patterns'»);
- *   · `-o addopts=` anula las opciones que el proyecto agrega a todas sus
- *     corridas. Decidido por Andrés el 2026-10-25: las de `python-patterns`
- *     piden dos complementos que no están instalados y pytest termina con el
- *     código 4 sin correr nada, y las de `humanize` llenan la salida de
- *     códigos de color. El resto de la configuración del proyecto sigue;
- *   · `-p no:cacheprovider`: que no quede `.pytest_cache` en el proyecto.
+ *   · `-m pytest` and not the `pytest` executable: `-m` puts the root on the
+ *     module search path, so the test imports the project's modules whether or
+ *     not there is a `tests/__init__.py` (with the executable and without that
+ *     file, the import fails with «No module named …»);
+ *   · `-o addopts=` clears the options the project adds to all its runs: they
+ *     may require plugins that are not installed, and then pytest ends with
+ *     code 4 without running anything, or fill the output with color codes.
+ *     The rest of the project's configuration still applies;
+ *   · `-p no:cacheprovider`: no `.pytest_cache` is left in the project.
  */
 export const PYTEST = ["-m", "pytest", "-q", "-o", "addopts=", "-p", "no:cacheprovider"];
 
 /**
- * La configuración de coverage de la extensión, en lugar de la del proyecto.
- * Decidido por Andrés el 2026-10-25: con la de `python-patterns`, coverage
- * ignoró el archivo pedido y midió 59 («--include is ignored because --source
- * is set»), y le cambió el nombre al archivo de datos.
+ * The extension's own coverage configuration, instead of the project's. With a
+ * project's configuration, coverage may ignore the requested file and measure
+ * every file («--include is ignored because --source is set»), and rename the
+ * data file.
  *
- * Se pierden las exclusiones del proyecto, salvo la del bloque
- * `if __name__ == "__main__":`, que se devuelve: no se puede probar, y el
- * perfil ya se lo dice al modelo. `# pragma: no cover` sigue valiendo, porque
- * coverage lo excluye siempre.
+ * The project's exclusions are lost, except for the
+ * `if __name__ == "__main__":` block, which is added back: it cannot be tested,
+ * and the profile already tells the model so. `# pragma: no cover` still
+ * works, because coverage always excludes it.
  *
- * El archivo de datos va en la configuración y no en `--data-file`, que las
- * versiones viejas de coverage no tienen.
+ * The data file goes in the configuration and not in `--data-file`, which old
+ * versions of coverage do not have.
  */
 export function coverageConfig(dataFile: string): string {
   return `# Escrito por la extensión UnityTestAI para medir la prueba generada.

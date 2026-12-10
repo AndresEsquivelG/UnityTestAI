@@ -1,39 +1,38 @@
 import type { Diagnostic } from "../../../core/contracts";
 
 /**
- * El revisor de la prueba: un guion de Python que junta todos los errores de
- * importación y de nombres de una vez, antes de que pytest la recolecte.
+ * The test reviewer: a Python script that gathers all the import and name
+ * errors at once, before pytest collects the test.
  *
- * **Por qué.** pytest importa la prueba de un tirón, y Python se detiene en el
- * primer error: con cuatro errores, el corrector recibe uno por ronda y tiene
- * tres. Además, un nombre sin definir dentro de una función pytest no lo ve
- * hasta ejecutar, donde no hay corrección (decisión de Andrés del
- * 2026-10-15). El revisor los ve todos: con una prueba de cuatro errores,
- * pytest mostró uno y el revisor los cuatro, en 0,3 s. Aprobado por Andrés el
- * 2026-10-25.
+ * **Why.** pytest imports the test in one go, and Python stops at the first
+ * error: with four errors, the fixer gets one per cycle and has three cycles.
+ * Besides, pytest does not see an undefined name inside a function until it
+ * runs, where there is no repair. The reviewer sees them all: with a test that
+ * has four errors, pytest shows one and the reviewer all four, in about 0.3 s.
  *
- * **Qué hace**, con solo la biblioteca estándar:
+ * **What it does**, with the standard library only:
  *
- *   1. lee el archivo con `ast`; si hay un error de sintaxis, lo informa y no
- *      sigue, porque sin leerlo no se puede revisar nada más (el lector de
- *      Python se detiene en el primero);
- *   2. importa cada `import` por separado, así uno roto no tapa a los demás;
- *   3. busca los nombres que se usan y nadie define, en todo el archivo, con
- *      `symtable`, que sabe en qué parte del código vale cada nombre.
+ *   1. reads the file with `ast`; on a syntax error it reports it and stops,
+ *      because nothing else can be reviewed without reading it (Python's
+ *      reader stops at the first one);
+ *   2. imports each `import` separately, so a broken one does not hide the
+ *      others;
+ *   3. looks for names that are used and defined nowhere, in the whole file,
+ *      with `symtable`, which knows in which part of the code each name holds.
  *
- * Un error en el código del proyecto, y no en la prueba (una biblioteca que
- * falta, un `input()` al importar, un proyecto con `src/` sin instalar), va con
- * el archivo y la línea del proyecto: el núcleo corta sin llamar al corrector,
- * porque corregir la prueba no lo arregla.
+ * An error in the project's code, and not in the test (a missing library, an
+ * `input()` at import time, a `src/` project that is not installed), comes with
+ * the project's file and line: the core stops without calling the fixer,
+ * because fixing the test does not solve it.
  *
- * **Qué no ve:** un método que no existe o un argumento de más, que solo se
- * saben al ejecutar. Por eso pytest recolecta después igual, y es el que
- * tiene la última palabra.
+ * **What it does not see:** a method that does not exist or an extra argument,
+ * which are only known when running. That is why pytest still collects
+ * afterwards, and it has the last word.
  *
- * El guion va como texto y se lanza con `python -c`: no hay que instalar ni
- * copiar nada, ni se escribe nada en el proyecto. Se corre desde la raíz, así
- * que importa los módulos del proyecto igual que pytest (y corre su código,
- * como pytest).
+ * The script travels as text and is launched with `python -c`: nothing has to
+ * be installed or copied, and nothing is written into the project. It runs
+ * from the root, so it imports the project's modules the same way pytest does
+ * (and runs their code, like pytest).
  */
 export const REVIEW_SCRIPT = String.raw`
 import ast

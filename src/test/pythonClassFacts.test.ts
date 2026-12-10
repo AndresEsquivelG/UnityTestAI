@@ -96,7 +96,7 @@ describe("ficha de la clase en Python", () => {
     });
 
     it("sin un * solo en la firma, no habla de parámetros por nombre", () => {
-      // En la primera prueba con Ctrl+F5 lo decía del __init__ de PetShop, que no tiene ninguno.
+      // An `__init__` with `*args` has no keyword-only parameters.
       const shop = ["class PetShop:", "    def __init__(self, animal_factory, *args, **kwargs):", "        self.pet_factory = animal_factory", "", "    def buy_pet(self, name):", "        return self.pet_factory(name)"];
       assert.equal(creationLine(factsOf(shop, "PetShop", "buy_pet")), "PetShop(<arguments for __init__ above, without self>).");
 
@@ -259,7 +259,7 @@ describe("ficha de la clase en Python", () => {
     });
 
     it("llamar a lo que __init__ guardó de un parámetro: con qué argumentos se llama lo que se le pase", () => {
-      // La forma de PetShop en python-patterns, donde la ficha decía «heredado».
+      // A factory received by `__init__`: the facts must not call it inherited.
       const code = [
         "class PetShop:",
         "    def __init__(self, animal_factory: type[Pet]) -> None:",

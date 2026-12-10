@@ -4,18 +4,17 @@ import type { ApplicabilityResult, DetectionContext } from "../../../core/contra
 import { SOURCE_EXTENSION, containsSource, findMarkers, isDirectory } from "../discovery/layout";
 
 /**
- * OP-02 — Detección de aplicabilidad del ecosistema Python.
+ * OP-02 — Applicability detection for the Python ecosystem.
  *
- * El marcador que manda es un archivo de la raíz que declara el proyecto,
- * como pide HU-23: uno de empaquetado (`pyproject.toml`, `setup.py`,
- * `setup.cfg`) o uno de dependencias (`requirements.txt`, `Pipfile`). Con
- * archivos `.py` al lado, el proyecto es Python con toda seguridad.
+ * The marker that counts is a root file that declares the project: a packaging
+ * file (`pyproject.toml`, `setup.py`, `setup.cfg`) or a dependency file
+ * (`requirements.txt`, `Pipfile`). With `.py` files next to it, the project is
+ * certainly Python.
  *
- * Sin ningún marcador también se reclama si hay archivos `.py` directamente en
- * la raíz: una carpeta de scripts, que es como empieza buena parte del código
- * Python. Con la confianza más baja de los tres adaptadores, para que un
- * proyecto de Unity o de Java con un script suelto siga siendo de Unity o de
- * Java.
+ * Without any marker, the project is still claimed if there are `.py` files
+ * directly at the root: a folder of scripts, which is how much Python code
+ * starts. With the lowest confidence of the three adapters, so that a Unity or
+ * Java project with a stray script is still Unity or Java.
  */
 
 const CONFIDENCE = {

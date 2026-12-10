@@ -5,10 +5,10 @@ import type { ProjectModel } from "../core/contracts";
 import { CARRITO } from "./support/pythonFixture";
 
 /**
- * Ficha de una función de módulo (OP-18, tercera parte de Python): la de la
- * clase sin lo que solo tiene una clase. Lo que tiene que decir es la línea que
- * la importa, que se llama directo, el estado del módulo que comparten todas
- * las pruebas y las funciones del módulo que llama.
+ * Facts for a module function (OP-18): the class facts without what only a
+ * class has. They must state the line that imports it, that it is called
+ * directly, the module state all the tests share and the module functions it
+ * calls.
  */
 
 const FLAT: ProjectModel = {

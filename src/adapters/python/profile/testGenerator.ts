@@ -177,10 +177,10 @@ COMPUTED PROPERTIES — a @property computes its value, it stores nothing:
          return service`,
 
   /**
-   * Confirmar la firma de `__init__` antes de escribir la llamada, y deducir
-   * el tipo de cada argumento, que en Python no está declarado (HU-26). Una
-   * colección que el código modifica tiene que ser nueva en cada prueba: el
-   * mismo error que `Map.of` en Java, que solo aparece al ejecutar.
+   * Confirm the signature of `__init__` before writing the call, and deduce
+   * the type of each argument, which Python does not declare. A collection the
+   * code modifies has to be new in each test: the same mistake as `Map.of` in
+   * Java, which only shows up when running.
    */
   generatorConstructorParams: `E. CONSTRUCTOR PARAMETERS — MANDATORY PRE-FLIGHT before writing any setup code:
 
@@ -329,10 +329,9 @@ SHARED STATE RESET — class attributes, module-level variables and shared state
   generatorCoverageLoopItem: `□ Every \`for\` / \`while\`: one test with an empty iterable, one with a matching item, one where the loop exhausts without a match (and the loop's \`else\`, if it has one)`,
 
   /**
-   * Qué se puede reemplazar y qué no (decisión de Andrés del 2026-10-24):
-   * `monkeypatch` y `unittest.mock` solo para lo que la prueba no controla de
-   * otra forma, como `System.in` en Java. Nunca la clase bajo prueba: la prueba
-   * tiene que correr su código real.
+   * What may be replaced and what may not: `monkeypatch` and `unittest.mock`
+   * only for what the test cannot control otherwise, like `System.in` in Java.
+   * Never the class under test: the test has to run its real code.
    */
   generatorStubRules: `- monkeypatch (a pytest fixture) or unittest.mock are allowed ONLY for what the test cannot control otherwise:
   input(), sys.stdin, the clock (time.time, time.sleep, datetime.now), random numbers, environment variables,

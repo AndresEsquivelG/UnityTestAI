@@ -3,15 +3,15 @@ import * as path from "path";
 import type { PythonRunOptions, PythonRunResult, PythonRuntime } from "../../adapters/python/build/runtime";
 
 /**
- * Salidas e informes de pytest 9.1.1 y coverage 7.17.0 (Python 3.14.3,
- * Windows), de corridas reales del 2026-10-25 sobre el proyecto de ejemplo de
- * `pythonFixture.ts`, con cada caso provocado a propósito. Se acortaron sin
- * cambiar su forma; las rutas se arman con la raíz de cada prueba. Las del
- * entorno virtual, que en la corrida real estaba en otra unidad, quedaron con
- * una ruta inventada de la misma forma.
+ * Output and reports of pytest 9.1.1 and coverage 7.17.0 (Python 3.14.3,
+ * Windows), from real runs on the sample project in `pythonFixture.ts`, with
+ * each case provoked on purpose. They were shortened without changing their
+ * shape; paths are built from each test's root. The virtual environment's
+ * paths, which were on another drive in the real run, were replaced with a
+ * made-up path of the same shape.
  *
- * Se usan con un Python de mentira que contesta con ellas y deja los informes
- * donde los dejaría el de verdad.
+ * They are used with a fake Python that answers with them and leaves the
+ * reports where the real one would.
  */
 
 /** Donde estaba pytest en la corrida real: otra unidad, así que pytest escribe la ruta absoluta. */
