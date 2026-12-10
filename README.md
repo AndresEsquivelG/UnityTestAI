@@ -1,162 +1,152 @@
-# UnityTestIA - VSCode Extension for Unit Test Generation
+# UnityTestIA
+
+A Visual Studio Code extension that generates unit tests with large language
+models (LLMs). You give it a class and a method; it finds the code, asks a chain
+of agents to analyze it and write a test, writes the test into your project,
+compiles it, repairs it if needed, runs it and measures the method's coverage.
+
+It works with three ecosystems:
+
+| Ecosystem | Test framework | Build and run | Coverage |
+| --- | --- | --- | --- |
+| Unity / C# | Unity Test Framework (NUnit) | Unity editor in batch mode | Code Coverage package (lines) |
+| Java | JUnit 5 | Maven or Gradle | JaCoCo (lines, decisions, instructions) |
+| Python | pytest | pytest | coverage.py (lines, decisions) |
 
 > [!NOTE]
-> This project is part of a special assistance program at **Tecnológico de Costa Rica (TEC)**, PROTEC area.
-> Its purpose is to analyze the automation and efficiency of different LLMs for generating unit tests in Unity.
+> This project is part of an assistance program at **Tecnológico de Costa Rica
+> (TEC)**, PROTEC area.
 
-## Overview
-UnityTestIA is a Visual Studio Code extension designed to evaluate and compare several Large Language Models (LLMs) for the automatic creation of **unit tests** in Unity projects.
-The tool helps to determine which LLM provides the best results in terms of coverage and code quality.
+## Documentation
 
-> [!TIP]
-> With UnityTestIA you only need to specify the **class name** and **method name** you want to test.
-> The extension automatically generates the necessary NUnit tests to achieve maximum decision coverage.
+| Document | What it covers |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the extension is built: layers, the adapter interface (OP-01 to OP-18), the generation pipeline, the agents and the three adapters. |
+| [ADDING-AN-ECOSYSTEM.md](ADDING-AN-ECOSYSTEM.md) | Step by step: add a new language without touching the core, starting from the scaffold in `src/adapters/template/`. |
 
-## Key Features
-- Integration with multiple LLM providers:
-  - Google Gemini
-  - OpenRouter (with submodels such as DeepSeek, LLaMA, etc.)
-  - Easy to add more providers.
-- Friendly interface inside VSCode.
-- Automatic prompt building for optimal results.
-- Validation of class and method before requesting tests.
-- Code highlighting and copy-to-clipboard.
+## Requirements
 
+- [Node.js](https://nodejs.org/) 22 or newer, and Git.
+- Visual Studio Code 1.103 or newer.
+- At least one language model:
+  - **Anthropic** (Claude) or **OpenAI**: an API key (see [API keys](#api-keys)).
+  - **Ollama**, running locally at `http://localhost:11434`, with at least one
+    model pulled (the default is `qwen2.5:14b`).
+- For the ecosystem you want to test (only needed to compile, run and measure;
+  generation works without them):
+  - **Unity**: the project's Unity version installed through Unity Hub, with
+    the `com.unity.test-framework` package and, for coverage,
+    `com.unity.testtools.codecoverage`. Close the Unity editor on that project
+    while the extension compiles or runs tests.
+  - **Java**: Maven or Gradle (or the project's `mvnw` / `gradlew` wrapper) and
+    a JDK. JaCoCo does not need to be in the build file: the extension adds it
+    for the run.
+  - **Python**: an interpreter with `pytest` and `coverage` installed. A
+    `.venv`, `venv` or `env` folder in the project is used first.
 
-## Deployment of the Extension
-1. Clone the repository to your local machine:
-   ```bash
-   git clone https://github.com/your-user/unitytestia.git
+## Running the extension from source
+
+1. Clone the repository and open its folder in VS Code.
+2. Install the dependencies:
+
+   ```powershell
+   npm install
    ```
-2. Open the folder in Visual Studio Code.
-3. Run:
-   ```bash
-   # install dependencies and build/watch to generate dist/ (bundle.js & bundle.css)
-   npm install && npm run watch
-   ```
-4. Press `F5` to launch the extension in a new VSCode window.
 
-> [!NOTE]
-> Deployment to the **VS Code Marketplace** is planned for future releases.
+3. Create the `.env` file with your keys (next section).
+4. Press `F5`. VS Code builds the extension and opens a second window
+   (“Extension Development Host”) with it loaded.
 
-## Environment Variables
-Create a `.env` file in the project root:
+The extension is not published in the VS Code Marketplace.
+
+### API keys
+
+Create a `.env` file at the repository root:
+
 ```ini
-GEMINI_API_KEY=your_gemini_key
-OPENROUTER_API_KEY=your_openrouter_key
+ANTHROPIC_API_KEY=your_anthropic_key
+OPENAI_API_KEY=your_openai_key
 ```
-> [!IMPORTANT]
-> It is **essential** to define the keys exactly as shown in the example above so that the extension can recognize them correctly.
 
+You only need the key of the provider you use. Ollama needs no key. `.env` is in
+`.gitignore`: never commit it.
 
-## Extension Usage
-1. Open your Unity project in Visual Studio Code **from the `Assets/` folder** so the extension can access the source code correctly.
-2. Open any C# script inside VSCode.
-3. Launch the **UnityTestIA** command:
-   - Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`).
-   - Search for `UnityTestIA: Generate Test`.
-4. Enter:
-   - Class name
-   - Method name
-5. Choose an LLM provider and, if applicable, a submodel.
-6. Click the generation button to obtain the unit test cases.
+## Using it
 
-> [!TIP]
-> The generated tests will appear in a dedicated panel with syntax highlighting and a copy button.
+The panel's labels are in Spanish; they are quoted here as they appear.
 
-## Project Structure
+1. In the Extension Development Host window, open the **root folder** of the
+   project you want to test (the Unity project folder that contains `Assets/`
+   and `ProjectSettings/`, the folder with `pom.xml` or `build.gradle`, or the
+   Python project folder).
+2. Open the Command Palette (`Ctrl+Shift+P`) and run
+   **UnityTestIA: Generar Pruebas Unitarias** (generate unit tests).
+3. The panel opens with the detected ecosystem. You can switch it in the
+   ecosystem menu; the choice is remembered for that project. If no ecosystem
+   recognizes the folder, the panel does not open and an error says so.
+4. Type the class name and the method name. In Python you can leave the class
+   empty to test a module-level function.
+5. Pick the provider and the model, and choose «Contexto reducido» (reduced
+   context: agents slice the code first) or «Contexto completo» (full context).
+6. Press «Generar la prueba» (generate the test).
+
+The extension writes the test into the project's test folder, named
+`UTIA_<model>_<class>_<method>`. Then it compiles it (repairing it up to three
+times), runs it and opens an HTML coverage report. If a step does not apply to
+the ecosystem, the panel says so and moves on.
+
+If a precondition is missing (for example, Unity's `Tests.asmdef`), the panel
+says what to do and can create the missing file, or let you generate anyway.
+
+To run and measure a test that was already generated, without calling the model
+again, use «Ejecutar y medir» (run and measure).
+
+### What is written to the project
+
+Everything the extension produces goes to `AgentOutputs/` at the project root:
+each agent's prompt and answer, the verification, test run and coverage of the
+last run, and, in `AgentOutputs/corridas/`, a copy of every run with a summary
+(`run-summary.json` and `.txt`: times, tokens, repairs, tests and coverage).
+Add `AgentOutputs/` to the tested project's `.gitignore` if you do not want to
+commit it.
+
+## Development
+
+| Command | What it does |
+| --- | --- |
+| `npm run watch` | Builds the extension and rebuilds it on every change (also run by `F5`). |
+| `npm run test:unit` | Compiles and runs all the unit tests, including the adapter contract suite and the prompt snapshots. |
+| `npm run snapshot:prompts` | Runs the tests and rewrites the prompt snapshots. Use it only when a change to what the models see is intended, and review the diff. |
+| `npm run lint` | Runs ESLint on `src/`. |
+| `npm run check:adapter -- <commit>` | Lists what changed since `<commit>` and fails if a file of the core was modified. Used when adding an ecosystem. |
+
+The prompt templates are in `prompts/*.txt`. They are neutral: each ecosystem
+fills them with its own prompt profile (see
+[ARCHITECTURE.md, section 7](ARCHITECTURE.md#7-agents-and-templates)). Change a
+template only if the change applies to every ecosystem, and update the
+snapshots afterwards.
+
+## Project structure
+
 ```
-├── prompts/
-│   └── basePrompt.txt            # Prompt base usado por los LLMs
+├── prompts/              # Neutral prompt templates, one per agent
+├── scripts/              # Build and check scripts
 ├── src/
-│   ├── extension.ts              # Punto de entrada, activa la extensión en VSCode
-│   ├── webview/
-│   │   ├── webviewManager.ts     # Configuración y lógica del panel webview
-│   │   └── collectInputs.ts      # Maneja la sincronización de inputs entre el webview y backend
-│   ├── llm/
-│   │   ├── gemini.ts             # Implementación de la llamada a Google Gemini
-│   │   ├── openrouter.ts         # Implementación de la llamada a OpenRouter
-│   │   └── index.ts              # Re-exporta de forma unificada las funciones LLM
-│   ├── prompts/
-│   │   └── promptBuilder.ts      # Construye el prompt final con clase, método y código
-│   ├── utils/
-│   │   ├── codeValidation.ts     # Verifica que la clase y el método existan en el código
-│   │   └── modelLoader.ts        # Carga y valida modelos de OpenRouter desde JSON
-│   └── test/
-│       └── extension.test.ts     # Tests iniciales de la extensión
-├── ui/
-│   ├── index.html                # HTML de la interfaz webview
-│   ├── scripts/
-│   │   ├── main.js               # Entrada principal del frontend
-│   │   ├── domUtils.js           # Utilidades genéricas de manipulación del DOM
-│   │   ├── modelMenu.js          # Lógica para selección de modelos y submodelos
-│   │   ├── resultRenderer.js     # Renderiza resultados devueltos por el backend
-│   │   └── stepper.js            # Manejo del stepper (flujo de inputs)
-│   └── styles/
-│       ├── base.css              # Estilos base y globales
-│       ├── main.css              # Estilos principales del layout
-│       ├── components.css        # Estilos para tarjetas, botones y elementos UI
-│       ├── actions.css           # Estilos específicos del contenedor de acciones
-│       ├── stepper.css           # Estilos del stepper y estados
-│       └── animations.css        # Animaciones y microinteracciones
-├── assets/
-│   └── logo.png                  # Logo mostrado en la interfaz
-├── openrouter.models.json        # Configuración de submodelos de OpenRouter
-└── webpack.config.js             # Configuración para generar el bundle (JS y CSS)
-
+│   ├── extension.ts      # Entry point: registers the command and the adapters
+│   ├── collectInputs.ts  # Reads the class and method typed in the panel
+│   ├── webview/          # The panel: runs, model calls, chat
+│   ├── pipeline/         # The generation pipeline, independent of VS Code
+│   ├── agents/           # One file per agent
+│   ├── prompts/          # Fills a template with the run's data
+│   ├── utils/            # JSON cleanup for the agents' answers
+│   ├── llm/              # Claude, OpenAI and Ollama clients, model lists
+│   ├── core/             # Adapter interface, registry, shared stages
+│   ├── adapters/         # unity/, java/, python/, shared/, template/
+│   └── test/             # Unit tests and the adapter contract suite
+├── ui/                   # Panel HTML, scripts and styles
+└── assets/               # Logo
 ```
----
-## Prompt Specification
-
-The extension relies on a **base prompt** that defines how LLMs should generate Unity unit tests.
-Only an excerpt is shown here for clarity:
-
-> [!IMPORTANT]
-> ```
-> You are an expert Software Engineer specialized in testing and quality assurance.
-> Your task is to generate unit tests using White Box methods.
-> Objective:
-> Generate the absolute minimum number of Unity Test Framework (NUnit 3.x)
-> test methods required to achieve 100% decision coverage...
-> ```
-> *(excerpt)*
-
----
-
-### Prompt location
-The complete specification is stored in:
-
-```bash
-   /prompts/basePrompt.txt
-
-```
-
-
-### First prompt send to the LLM
-The location of this .txt file is relative to your system. If you want to know the exact path, you can check it in the developer console of the extension.
-```bash
-/Users/yourUser/Library/Application Support/Code/User/globalStorage/undefined_publisher.unitytestia
-```
-This is the specific path in my case. It will vary depending on your system and the location of VS Code.
-yourUser is just an example; if you want to verify it on your machine, replace it with your actual system username.
-
-### Customization
-If you want to:
-- Adjust coverage strategy (e.g., black-box instead of white-box),
-- Change test framework conventions,
-- Or simplify the constraints,
-
-you can directly **edit** the `basePrompt.txt` file.
-The extension will automatically pick up the new instructions on the next run.
-
-## Contributing
-> [!NOTE]
-> Contributions are welcome!
-> Please fork the repository and submit pull requests with clear descriptions.
 
 ## License
 
-This project is distributed under the MIT License. See the `LICENSE` file for more information.
-
-
-
+No license file is included yet.
