@@ -14,21 +14,21 @@ export type UnitChoice =
   | { readonly found: false; readonly reason: string };
 
 /**
- * OP-05, y la declaración que se va a probar entre las que encontró.
+ * OP-05, and the declaration to test among the ones it found.
  *
- * Con clase, la primera candidata, como siempre: ante sobrecargas o una clase
- * repetida en dos módulos, elegir es de la interfaz (HU-16), y todavía no hay
- * dónde preguntarlo.
+ * With a class, the first candidate, as always: with overloads or a class
+ * repeated in two modules, the choice belongs to the user interface, and there
+ * is no place to ask yet.
  *
- * Sin clase, solo si el adaptador declara `moduleLevelUnits`: en Java y en C#
- * todo método pertenece a una clase, y sus localizadores lo buscaban en
- * cualquiera. Y el archivo abierto desempata (decisión B, 2026-10-26): un
- * nombre como `main` está en 37 archivos de `python-patterns`. Si el abierto no
- * tiene ninguna, se pide abrir el correcto, nombrando dónde están.
+ * Without a class, only if the adapter declares `moduleLevelUnits`: in Java and
+ * C# every method belongs to a class, and their locators would look for it in
+ * any class. And the open file breaks ties: a name like `main` can be in dozens
+ * of files. If the open file has none, the user is asked to open the right one,
+ * naming where they are.
  *
- * Lo usan la generación, «Ejecutar y medir» y el panel al validar los nombres:
- * los tres tienen que elegir la misma, o la prueba que se encuentra no sería
- * la que se generó.
+ * Generation, «Ejecutar y medir» and the panel (when it validates the names)
+ * use it: all three must pick the same one, or the test that is found would
+ * not be the one that was generated.
  */
 export async function locateUnit(
   adapter: EcosystemAdapter,

@@ -1,12 +1,11 @@
 /**
- * Los modelos que ofrece el panel.
+ * The models the panel offers.
  *
- * Los de la nube son una lista fija, decidido por Andrés el 2026-10-23: así la
- * comparación de modelos usa siempre los mismos y no se elige sin querer uno
- * que no se probó. Los de Ollama no están aquí: se le preguntan a Ollama
- * (`ollamaModels.ts`).
+ * The cloud models are a fixed list: that way a comparison between models
+ * always uses the same ones, and nobody picks an untested model by mistake.
+ * Ollama's models are not here: Ollama is asked for them (`ollamaModels.ts`).
  *
- * Sin dependencias de los SDK, para que las pruebas lo carguen sin ellos.
+ * No SDK dependencies, so that the tests can load it without them.
  */
 
 export interface ModelChoice {
@@ -17,9 +16,8 @@ export interface ModelChoice {
 }
 
 /**
- * El primero es el que se usa si no se elige otro: Haiku 4.5, el de la
- * comparación de modelos (contexto de Java, sección 15). La configuración del
- * razonamiento de cada uno la decide `thinkingFor`, en `claude.ts`.
+ * The first one is used when no other is chosen. Each model's reasoning
+ * settings are decided by `thinkingFor`, in `claude.ts`.
  */
 export const CLAUDE_MODELS: readonly ModelChoice[] = [
   { id: "claude-haiku-4-5", label: "Claude Haiku 4.5" },
@@ -28,7 +26,7 @@ export const CLAUDE_MODELS: readonly ModelChoice[] = [
   { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
 ];
 
-/** Los de la página de modelos de OpenAI al 2026-10-23, del más barato al más capaz. */
+/** OpenAI's models, from the cheapest to the most capable. */
 export const OPENAI_MODELS: readonly ModelChoice[] = [
   { id: "gpt-6-luna", label: "GPT-6 Luna" },
   { id: "gpt-6.1-terra", label: "GPT-6.1 Terra"},
@@ -47,10 +45,10 @@ const PROVIDER_TAGS: Readonly<Record<string, string>> = {
 };
 
 /**
- * El modelo tal como entra en el nombre de la prueba: proveedor y modelo, para
- * que dos modelos del mismo proveedor no se pisen (los dos qwen escribían
- * `UTIA_llamaLocal_…`). `baseArtifactName` lo vuelve un identificador:
- * `ollama/qwen2.5:14b` queda `ollama_qwen2_5_14b`.
+ * The model as it goes into the test's name: provider and model, so that two
+ * models of the same provider do not overwrite each other's tests.
+ * `baseArtifactName` turns it into an identifier: `ollama/qwen2.5:14b` becomes
+ * `ollama_qwen2_5_14b`.
  */
 export function artifactModelId(provider: string, model: string): string {
   return `${PROVIDER_TAGS[provider] ?? provider}/${model}`;

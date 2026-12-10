@@ -3,13 +3,13 @@ import { afterEach, describe, it } from "node:test";
 import { generateWithOllama } from "../llm/llamaLocal";
 
 /**
- * El pedido que le llega a Ollama, sin Ollama: se reemplaza `fetch` por uno
- * que guarda el cuerpo del pedido y contesta con un flujo mínimo, como el de
- * su API compatible con la de OpenAI.
+ * The request that reaches Ollama, without Ollama: `fetch` is replaced by one
+ * that keeps the request body and answers with a minimal stream, like Ollama's
+ * OpenAI-compatible API.
  *
- * Comprueba que `{ json: true }` llegue como `response_format`, que es lo que
- * hace que Ollama solo deje escribir JSON válido: sin esto, qwen2.5-coder:14b
- * devolvió un JSON roto al recortador (2026-10-26).
+ * It checks that `{ json: true }` arrives as `response_format`, which is what
+ * makes Ollama allow only valid JSON: without it, a local model may return
+ * broken JSON to the slicer.
  */
 
 const originalFetch = globalThis.fetch;

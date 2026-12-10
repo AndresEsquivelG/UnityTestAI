@@ -1,11 +1,11 @@
 /**
- * Cómo se nombra la unidad bajo prueba en los prompts y en los avisos.
+ * How the unit under test is named in the prompts and in the events.
  *
- * Las plantillas dicen `<unit>` donde antes decían «`<method-name>` in class
- * `<class-name>`», y `<unit-scope>` donde decían «class `<class-name>`». Las
- * llena el núcleo: con clase sale el mismo texto de antes, letra por letra;
- * sin clase lo dice, para que ningún agente busque una clase que no existe.
- * Es la decisión P1 de la tercera parte de Python (2026-10-26).
+ * The templates say `<unit>` where they used to say «`<method-name>` in class
+ * `<class-name>`», and `<unit-scope>` where they said «class `<class-name>`».
+ * The core fills them in: with a class, the same text as before comes out,
+ * letter by letter; without a class, it says so, so that no agent looks for a
+ * class that does not exist.
  */
 
 /**

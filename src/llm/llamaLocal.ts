@@ -22,11 +22,11 @@ const ollama = createOpenAICompatible({
  * While streaming, that limit only applies between chunks.
  *
  * With `json`, Ollama is asked for a JSON object (`response_format`) and only
- * lets the model write tokens that keep the answer valid JSON. Without it,
- * qwen2.5-coder:14b copied a Python docstring into the method slicer's answer
- * with its triple quotes unescaped (`"    """A pet shop""""`), and the
- * generation stopped; with it, the same prompt came back as valid JSON, with
- * the quotes escaped and no markdown fence (checked on 2026-10-26).
+ * lets the model write tokens that keep the answer valid JSON. Without it, a
+ * local model can copy a Python docstring into the method slicer's answer with
+ * its triple quotes unescaped, and the generation stops; with it, the same
+ * prompt comes back as valid JSON, with the quotes escaped and no markdown
+ * fence.
  */
 export async function generateWithOllama(
   messages: ChatMessage[],

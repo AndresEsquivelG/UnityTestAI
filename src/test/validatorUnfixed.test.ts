@@ -15,9 +15,8 @@ import { ASSEMBLED_CONTEXT, CLASS_NAME, METHOD_NAME, TEST_CODE } from "./support
  */
 
 /**
- * Respuesta real de claude-haiku-4-5 (2026-09-26). El resolvedor no pidió
- * `Shape.cs`, y el validador lo notó pero no tenía de dónde sacar la
- * declaración.
+ * A real model answer. The resolver did not ask for `Shape.cs`, and the
+ * validator noticed it but had nowhere to get the declaration from.
  */
 const RAW_HAIKU = [
   "```json",

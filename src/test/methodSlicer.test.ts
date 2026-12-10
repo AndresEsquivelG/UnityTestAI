@@ -14,7 +14,7 @@ import { CLASS_NAME, METHOD_NAME } from "./support/promptFixture";
  * distinto no debe cortar la corrida.
  */
 
-/** Respuesta real de claude-haiku-4-5 (2026-09-26), acortada sin cambiar su forma. */
+/** A real model answer, shortened without changing its shape. */
 const RAW_HAIKU_SUCCESS = [
   "```json",
   "{",

@@ -24,7 +24,7 @@ public class PlayerTests
     public void Moves() { Assert.Pass(); }
 }`;
 
-// Respuestas reales de qwen2.5:7b y qwen2.5:14b, acortadas sin cambiar su forma.
+// Real answers from local models, shortened without changing their shape.
 const RAW_7B = String.raw`{
   "status": "INVALID",
   "issues": ["checklist item 2 failed: missing using System.Linq;"],

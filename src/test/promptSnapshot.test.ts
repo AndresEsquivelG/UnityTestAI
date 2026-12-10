@@ -173,10 +173,10 @@ describe("foto de los prompts", () => {
 });
 
 /**
- * Foto de los tres prompts que más cambian sin clase (tercera parte de Python):
- * lo que el núcleo pone en `<unit>` y `<unit-scope>`, y los fragmentos que el
- * perfil cambia para una función de módulo. Las fotos de arriba, con clase, no
- * cambiaron ni una letra al agregar esas piezas.
+ * Snapshot of the three prompts that change the most without a class: what the
+ * core puts in `<unit>` and `<unit-scope>`, and the fragments the profile
+ * changes for a module function. The snapshots above, with a class, must not
+ * change by a single letter because of those pieces.
  */
 describe("foto de los prompts sin clase", () => {
   const FUNCTION_NAME = "naturalsize";

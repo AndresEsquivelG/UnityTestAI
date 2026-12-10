@@ -165,15 +165,16 @@ export async function generateTest(request: GenerationRequest): Promise<Generate
     : undefined;
 
   // ── Step 0: Method Slicer ──────────────────────────────────────────────
-  // Si el recortador falla, se sigue con el archivo entero, como sin «reducir
-  // contexto»: recortar ahorra tokens, pero no hace falta para generar, y
-  // cortar la generación por eso tiraba todo lo demás. Pasó con
-  // qwen2.5-coder:14b, que devolvió un JSON roto (2026-10-26). Es una falla
-  // blanda, como la del validador de contexto: queda a la vista y se sigue.
+  // If the slicer fails (a model may return broken JSON, for example), the run
+  // goes on with the whole file, as in full-context mode: slicing saves
+  // tokens, but it is not needed to generate, and stopping the generation for
+  // it would throw everything else away. It is a soft failure, like the
+  // context validator's: it stays visible and the run goes on.
   //
-  // Sin clase, la respuesta además se revisa: un recorte sin la función dejaría
-  // a los agentes sin el código bajo prueba, y la ficha solo trae su firma. Con
-  // clase no se revisa, para que su corrida siga igual.
+  // Without a class, the answer is also checked: a slice without the function
+  // would leave the agents without the code under test, and the facts only
+  // carry its signature. With a class it is not checked, so that its run stays
+  // the same.
   let codeSlice = targetCode;
   let sliced = false;
   const slicerAgent = "Method Slicer";

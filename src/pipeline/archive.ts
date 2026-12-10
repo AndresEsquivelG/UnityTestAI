@@ -57,8 +57,9 @@ export interface RunMeasures {
 }
 
 /**
- * Resumen con las columnas de la planilla. El tiempo y los tokens del panel no
- * quedaban en ningún archivo: si nadie los anotaba al terminar, se perdían.
+ * Summary of the run, one field per result worth comparing between runs. The
+ * time and tokens the panel shows are not stored anywhere else: without this,
+ * they would be lost when the panel closes.
  */
 const SUMMARY_JSON = "run-summary.json";
 const SUMMARY_TEXT = "run-summary.txt";
@@ -136,7 +137,7 @@ function writeSummary(target: string, request: RunArchiveRequest, measures: RunM
     context: measures.reduceContext ? "Reducido" : "Completo",
     generation: measures.generation ? describeMeasure(measures.generation) : null,
     total: describeMeasure(measures.total),
-    // Los ciclos del corrector, como cuenta la planilla.
+    // The fixer's repair cycles.
     corrections: Array.isArray(repair?.cycles) ? repair.cycles.length : 0,
     compiles,
     tests,
