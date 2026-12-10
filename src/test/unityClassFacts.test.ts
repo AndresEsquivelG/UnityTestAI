@@ -15,9 +15,8 @@ import {
 import type { ProjectModel, SymbolCandidate } from "../core/contracts";
 
 /**
- * Ficha de la clase en Unity (OP-18). El caso que la originó es
- * `NodeReader.GetAreaIdFromIndexes`, de SanAndreasUnity: el recortador quitó el
- * espacio de nombres, ningún agente lo vio y la prueba no compiló.
+ * Class facts in Unity (OP-18). They exist for cases like this one: the slicer
+ * removes the namespace, no agent sees it and the test does not compile.
  */
 
 /** La posición de `text`, como la devolvería OP-05. */
@@ -441,9 +440,8 @@ describe("ficha de la clase en Unity (OP-18)", () => {
   });
 
   /**
-   * Los cuatro casos que la ronda de qwen del 2026-11-10 mostró sin cubrir: el
-   * perfil nació para un `MonoBehaviour`, y de los 20 métodos de SanAndreasUnity
-   * ninguno lo es.
+   * Four cases beyond a `MonoBehaviour`, which is what the profile was first
+   * written for: many classes in a Unity project are not components.
    */
   describe("clase que no es un componente", () => {
     let root: string;

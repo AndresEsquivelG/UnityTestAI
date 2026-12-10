@@ -280,8 +280,7 @@ async function readJson(
   rootPath: string,
   file: string
 ): Promise<{ readonly value: Record<string, unknown> } | BrokenDefinition> {
-  // Unity admite el BOM (`SanAndreasUnity.Importing.Audio.asmdef` lo trae) y
-  // `JSON.parse` no.
+  // Unity accepts a BOM at the start of an `.asmdef` and `JSON.parse` does not.
   const content = (await fsp.readFile(path.join(rootPath, ...file.split("/")), "utf8")).replace(
     /^\uFEFF/,
     ""

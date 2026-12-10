@@ -21,13 +21,13 @@ import type {
 import { createUnityFixture, type UnityFixture } from "./support/unityFixture";
 
 /**
- * Cobertura con el paquete de Unity (OP-15).
+ * Coverage with Unity's package (OP-15).
  *
- * Los informes son extractos de corridas reales con Unity 2021.3.19f1 y el
- * paquete 1.3.0 sobre `Utilities.cs` de MatchThreeGame, acortados sin
- * cambiar su forma: el mapa escribe la columna en cero y la ejecución no, el
- * iterador queda en una clase que generó el compilador, y la línea 20 (un
- * `foreach`) tiene tres puntos. Solo se cambió la ruta del archivo.
+ * The reports are excerpts of real runs with Unity 2021.3.19f1 and package
+ * 1.3.0 on a `Utilities.cs` file, shortened without changing their shape: the
+ * map writes the column as zero and the run does not, the iterator ends up in
+ * a class the compiler generated, and line 20 (a `foreach`) has three points.
+ * Only the file's path was changed.
  */
 
 const FILE = "Assets/Scripts/Utilities.cs";

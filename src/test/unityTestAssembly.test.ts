@@ -296,7 +296,7 @@ describe("ensamblado de pruebas de Unity (OP-12)", () => {
     });
 
     it("con el JSON roto dice el archivo y la línea, sin ofrecer sobrescribirlo", async () => {
-      // Lo que pasó en SanAndreasUnity: falta la comilla de cierre en la línea 4.
+      // The closing quote is missing on line 4.
       await write(
         "Assets/Tests/Tests.asmdef",
         '{\n    "name": "Tests",\n    "references": [\n        "UGameCore.Utilities\n    ]\n}\n'

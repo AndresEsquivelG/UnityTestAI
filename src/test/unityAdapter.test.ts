@@ -188,7 +188,7 @@ describe("adaptador de Unity", () => {
 
   describe("OP-17 · detección de dependencias", () => {
     it("detecta el tipo de un parámetro cuyos miembros usa el método", async () => {
-      // El caso que el agente resolutor omitió con qwen2.5:14b y con Haiku.
+      // A case the resolver agent tends to miss.
       const slice = `using UnityEngine;
 
 public static class Utilities
