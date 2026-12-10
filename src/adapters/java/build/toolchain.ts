@@ -66,10 +66,10 @@ const INSTALLED: Record<SupportedBuildTool, string> = { maven: "mvn", gradle: "g
 const MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
 
 /**
- * La consola de Java escribe en la codificación de Windows cuando su salida
- * va a otro programa: medido con Maven en esta máquina, la «é» de «Andrés»
- * llegaba como el byte 0xE9 de la página 1252. Se le pide UTF-8. Las dos
- * formas de la propiedad porque Java 19 cambió su nombre.
+ * Java's console writes in the Windows encoding when its output goes to
+ * another program: an «é» in a path arrives as the byte 0xE9 of code page
+ * 1252. UTF-8 is requested. Both forms of the property, because Java 19
+ * renamed it.
  */
 const UTF8_CONSOLE =
   "-Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8";
