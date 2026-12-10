@@ -8,6 +8,13 @@ import {
   type Ask,
   type PipelineEvent,
 } from "../pipeline";
+import type {
+  ArtifactSpec,
+  EcosystemAdapter,
+  PreconditionViolation,
+  ProjectModel,
+} from "../core/contracts";
+import { artifactRelativePath, UnmetPreconditions } from "../core/project";
 import { FictitiousAdapter } from "./support/fictitiousAdapter";
 import { createFictitiousFixture, type FictitiousFixture } from "./support/fictitiousFixture";
 
@@ -120,18 +127,22 @@ const SCRIPT: readonly ScriptLine[] = [
 /** Plantilla del informe de cobertura; el ficticio no mide, así que no se lee. */
 const COVERAGE_TEMPLATE = path.resolve(__dirname, "..", "..", "ui", "coverage", "report.html");
 
-/** Modelo que contesta según el libreto y anota a qué agente le contestó. */
+/** Modelo que contesta según el libreto y anota a qué agente le contestó, y cuáles pidieron JSON. */
 function scriptedModel(script: readonly ScriptLine[] = SCRIPT) {
   const calls: string[] = [];
-  const ask: Ask = async (prompt) => {
+  const jsonCalls: string[] = [];
+  const ask: Ask = async (prompt, options) => {
     const line = script.find(({ opening }) => prompt.startsWith(opening));
     if (!line) {
       throw new Error(`Prompt que el libreto no conoce: ${prompt.slice(0, 80)}`);
     }
     calls.push(line.agent);
+    if (options?.json) {
+      jsonCalls.push(line.agent);
+    }
     return line.response;
   };
-  return { ask, calls };
+  return { ask, calls, jsonCalls };
 }
 
 interface PipelineRun {
@@ -184,10 +195,29 @@ describe("pipeline entero sobre el adaptador ficticio", () => {
     return {
       test,
       calls: model.calls,
+      jsonCalls: model.jsonCalls,
       generation: events.slice(0, generationEvents),
       check: events.slice(generationEvents),
     };
   }
+
+  it("los agentes que leen JSON lo piden; el generador, que escribe código, no", async () => {
+    const { calls, jsonCalls } = await runPipeline();
+
+    assert.deepEqual(
+      calls.filter((agent) => agent !== "Test Generator"),
+      jsonCalls,
+      "cada agente que no es el generador tiene que pedir JSON"
+    );
+    assert.deepEqual(jsonCalls, [
+      "Method Slicer",
+      "Dependency Resolver",
+      "Context Builder",
+      "Context Validator",
+      "Code Analyzer",
+      "Test Validator",
+    ]);
+  });
 
   function agentSteps(events: readonly PipelineEvent[]): string[] {
     return events.flatMap((event) =>
@@ -269,6 +299,29 @@ describe("pipeline entero sobre el adaptador ficticio", () => {
     assert.ok(fs.existsSync(path.join(fixture.projectRoot, "pruebas", "prueba_calculadora_sumar.fic")));
   });
 
+  it("si el recortador falla, sigue con el archivo entero, lo avisa y escribe la prueba", async () => {
+    const script = SCRIPT.map((line) =>
+      line.agent === "Method Slicer" ? { ...line, response: '{"status": "READY", "codeSlice": ["a" "b"]}' } : line
+    );
+
+    const { calls, generation, test } = await runPipeline({ script });
+
+    assert.deepEqual(calls, SCRIPT.map((line) => line.agent));
+    const slicer = generation.filter((event) => event.kind === "agent" && event.agent === "Method Slicer").at(-1);
+    assert.ok(slicer && slicer.kind === "agent");
+    assert.equal(slicer.status, "error");
+    assert.match(slicer.detail ?? "", /^Failed to parse LLM response as valid JSON: .*\. Se sigue con el archivo entero, sin recortar\.$/);
+
+    // El resolutor recibió el archivo entero, con el comentario y la otra
+    // función que el recorte habría quitado.
+    const resolverPrompt = fs.readFileSync(
+      path.join(fixture.projectRoot, "AgentOutputs", "dependency-resolver", "dependency-resolver-prompt.txt"),
+      "utf8"
+    );
+    assert.ok(resolverPrompt.includes("funcion dividir(a, b) {"));
+    assert.ok(fs.existsSync(test.savedPath));
+  });
+
   it("si un agente falla, la corrida se corta y no escribe la prueba", async () => {
     const script = SCRIPT.map((line) =>
       line.agent === "Dependency Resolver" ? { ...line, response: "no es JSON" } : line
@@ -293,6 +346,201 @@ describe("pipeline entero sobre el adaptador ficticio", () => {
     assert.deepEqual(model.calls, ["Method Slicer", "Dependency Resolver"]);
     assert.equal(agentSteps(events).at(-1), "Dependency Resolver: error");
     assert.equal(fs.existsSync(path.join(fixture.projectRoot, "pruebas", "prueba_calculadora_sumar.fic")), false);
+  });
+
+  it("con una precondición rota, falla con los incumplimientos antes de la primera llamada al modelo", async () => {
+    fs.rmSync(path.join(fixture.projectRoot, "pruebas"), { recursive: true });
+    const model = scriptedModel();
+
+    const request = generateTest({
+      adapter: new FictitiousAdapter(),
+      rootPath: fixture.projectRoot,
+      className: "Calculadora",
+      methodName: "sumar",
+      modelId: "libreto",
+      reduceContext: true,
+      ask: model.ask,
+    });
+
+    await assert.rejects(request, (error: unknown) => {
+      assert.ok(error instanceof UnmetPreconditions);
+      assert.equal(error.rootPath, fixture.projectRoot);
+      assert.equal(error.violations[0].code, "ficticio.test-directory-missing");
+      return true;
+    });
+    assert.deepEqual(model.calls, []);
+  });
+
+  it("le pasa a las precondiciones dónde está la unidad bajo prueba", async () => {
+    const adapter: EcosystemAdapter = new FictitiousAdapter();
+    const original = adapter.checkPreconditions.bind(adapter);
+    let seen: string | undefined;
+    adapter.checkPreconditions = (project, spec, location) => {
+      seen = location?.filePath;
+      return original(project, spec);
+    };
+
+    await generateTest({
+      adapter,
+      rootPath: fixture.projectRoot,
+      className: "Calculadora",
+      methodName: "sumar",
+      modelId: "libreto",
+      reduceContext: true,
+      ask: scriptedModel().ask,
+    });
+
+    assert.match(seen ?? "", /calculadora/i);
+  });
+
+  describe("generar pese a los avisos", () => {
+    const AVISO = {
+      code: "ficticio.falta-algo",
+      message: "Falta algo en el proyecto.",
+      remediation: "Agregalo.",
+    };
+
+    /** El ficticio, con verificación, y con los incumplimientos que diga cada prueba. */
+    function adapterWith(
+      pending: () => readonly PreconditionViolation[],
+      status: "failed" | "passed" = "failed"
+    ): EcosystemAdapter {
+      const base = new FictitiousAdapter();
+      return Object.assign(Object.create(base), {
+        capabilities: { ...base.capabilities, verification: "compile" },
+        checkPreconditions: async () => pending(),
+        verifyArtifact: async (_project: ProjectModel, spec: ArtifactSpec) =>
+          status === "passed"
+            ? { status, diagnostics: [], exitCode: 0, rawOutput: "" }
+            : {
+                status,
+                diagnostics: [
+                  {
+                    filePath: artifactRelativePath(spec),
+                    line: 1,
+                    severity: "error",
+                    code: "E1",
+                    message: "No se encuentra el tipo.",
+                  },
+                ],
+                exitCode: 1,
+                rawOutput: "",
+              },
+      }) as EcosystemAdapter;
+    }
+
+    async function generateAndCheck(adapter: EcosystemAdapter) {
+      const model = scriptedModel();
+      const events: PipelineEvent[] = [];
+      const test = await generateTest({
+        adapter,
+        rootPath: fixture.projectRoot,
+        className: "Calculadora",
+        methodName: "sumar",
+        modelId: "libreto",
+        reduceContext: true,
+        ignorePreconditions: true,
+        ask: model.ask,
+      });
+      await checkGeneratedTest({
+        adapter,
+        test,
+        className: "Calculadora",
+        methodName: "sumar",
+        ask: model.ask,
+        tokenTotals: () => ({ inputTokens: 0, outputTokens: 0 }),
+        coverageTemplate: COVERAGE_TEMPLATE,
+        onEvent: (event) => events.push(event),
+      });
+      const shown = events.filter((event) => event.kind === "verification").at(-1);
+      assert.ok(shown?.kind === "verification");
+      const fixerAsked = events.some(
+        (event) => event.kind === "agent" && event.agent === "Auto Fixer #1"
+      );
+      return { presentation: shown.presentation, fixerAsked };
+    }
+
+    it("escribe la prueba aunque falte su carpeta, y la crea", async () => {
+      fs.rmSync(path.join(fixture.projectRoot, "pruebas"), { recursive: true });
+      const model = scriptedModel();
+
+      const test = await generateTest({
+        adapter: new FictitiousAdapter(),
+        rootPath: fixture.projectRoot,
+        className: "Calculadora",
+        methodName: "sumar",
+        modelId: "libreto",
+        reduceContext: true,
+        ignorePreconditions: true,
+        ask: model.ask,
+      });
+
+      assert.ok(fs.existsSync(test.savedPath));
+      assert.ok(model.calls.includes("Test Generator"));
+      assert.ok(test.ignoredPreconditionsAt?.filePath.toLowerCase().includes("calculadora"));
+    });
+
+    it("sin pedirlo no marca nada", async () => {
+      const test = await generateTest({
+        adapter: new FictitiousAdapter(),
+        rootPath: fixture.projectRoot,
+        className: "Calculadora",
+        methodName: "sumar",
+        modelId: "libreto",
+        reduceContext: true,
+        ask: scriptedModel().ask,
+      });
+
+      assert.equal(test.ignoredPreconditionsAt, undefined);
+    });
+
+    it("si un agente falla antes de escribir, no deja la carpeta creada", async () => {
+      fs.rmSync(path.join(fixture.projectRoot, "pruebas"), { recursive: true });
+      const script = SCRIPT.map((line) =>
+        line.agent === "Dependency Resolver" ? { ...line, response: "no es JSON" } : line
+      );
+
+      await assert.rejects(
+        generateTest({
+          adapter: new FictitiousAdapter(),
+          rootPath: fixture.projectRoot,
+          className: "Calculadora",
+          methodName: "sumar",
+          modelId: "libreto",
+          reduceContext: true,
+          ignorePreconditions: true,
+          ask: scriptedModel(script).ask,
+        }),
+        /Dependency Resolver failed/
+      );
+
+      assert.equal(fs.existsSync(path.join(fixture.projectRoot, "pruebas")), false);
+    });
+
+    it("mientras sigue pendiente no llama al corrector, y dice por qué", async () => {
+      const { presentation, fixerAsked } = await generateAndCheck(adapterWith(() => [AVISO]));
+
+      assert.equal(fixerAsked, false);
+      assert.equal(presentation.status, "failed");
+      assert.ok(presentation.note?.includes("No se intentó corregirla sola"));
+      assert.ok(presentation.note?.includes(AVISO.message));
+      assert.equal(presentation.remediation, AVISO.remediation);
+      assert.equal(presentation.diagnostics.length, 1);
+    });
+
+    it("si ya se resolvió, el corrector vuelve a correr", async () => {
+      const { presentation, fixerAsked } = await generateAndCheck(adapterWith(() => []));
+
+      assert.equal(fixerAsked, true);
+      assert.ok(!presentation.note?.includes("No se intentó"));
+    });
+
+    it("si compila igual, no dice que algo sigue pendiente", async () => {
+      const { presentation } = await generateAndCheck(adapterWith(() => [AVISO], "passed"));
+
+      assert.equal(presentation.status, "passed");
+      assert.equal(presentation.note, undefined);
+    });
   });
 
   it("si la unidad no existe, falla antes de la primera llamada al modelo", async () => {

@@ -21,13 +21,13 @@ import type {
 import { createUnityFixture, type UnityFixture } from "./support/unityFixture";
 
 /**
- * Cobertura con el paquete de Unity (OP-15).
+ * Coverage with Unity's package (OP-15).
  *
- * Los informes son extractos de corridas reales con Unity 2021.3.19f1 y el
- * paquete 1.3.0 sobre `Utilities.cs` de MatchThreeGame, acortados sin
- * cambiar su forma: el mapa escribe la columna en cero y la ejecución no, el
- * iterador queda en una clase que generó el compilador, y la línea 20 (un
- * `foreach`) tiene tres puntos. Solo se cambió la ruta del archivo.
+ * The reports are excerpts of real runs with Unity 2021.3.19f1 and package
+ * 1.3.0 on a `Utilities.cs` file, shortened without changing their shape: the
+ * map writes the column as zero and the run does not, the iterator ends up in
+ * a class the compiler generated, and line 20 (a `foreach`) has three points.
+ * Only the file's path was changed.
  */
 
 const FILE = "Assets/Scripts/Utilities.cs";
@@ -430,6 +430,47 @@ describe("cobertura con el paquete de Unity (OP-15)", () => {
       } finally {
         await fsp.rm(empty, { recursive: true, force: true });
       }
+    });
+
+    describe("con el mapa y la ejecución en la misma carpeta (Unity 2020.3, paquete 1.2.7)", () => {
+      const withReports = async (
+        reports: Record<string, string>,
+        check: (resultsDir: string) => Promise<void>
+      ) => {
+        const resultsDir = await fsp.mkdtemp(path.join(os.tmpdir(), "utia-cobertura-"));
+        try {
+          const platformDir = path.join(resultsDir, "Juego-opencov", "PlayMode");
+          await fsp.mkdir(platformDir, { recursive: true });
+          for (const [name, content] of Object.entries(reports)) {
+            await fsp.writeFile(path.join(platformDir, name), content, "utf8");
+          }
+          await check(resultsDir);
+        } finally {
+          await fsp.rm(resultsDir, { recursive: true, force: true });
+        }
+      };
+
+      it("lee lo ejecutado, no el mapa en cero", async () => {
+        await withReports(
+          { "TestCoverageResults_0000.xml": MAP, "TestCoverageResults_0001.xml": EXECUTED },
+          async (resultsDir) => {
+            // El mapa de la raíz queda último por nombre y no es de la ejecución.
+            await fsp.writeFile(path.join(resultsDir, "TestCoverageResults_fullEmpty.xml"), MAP, "utf8");
+            assert.equal(await readExecutionCoverage(resultsDir, ""), EXECUTED);
+          }
+        );
+      });
+
+      it("si la prueba no llegó al archivo solo queda el mapa, y da cero cubierto", async () => {
+        await withReports({ "TestCoverageResults_0000.xml": MAP }, async (resultsDir) => {
+          const raw = await readExecutionCoverage(resultsDir, "");
+          assert.equal(raw, MAP);
+
+          const report = mergeCoverage(parseOpenCover(MAP)!, parseOpenCover(raw!)!, TARGET);
+          assert.equal(report.target?.line.covered, 0);
+          assert.ok((report.target?.line.total ?? 0) > 0);
+        });
+      });
     });
 
     it("una ruta con separadores o comodines del paquete no se puede filtrar", () => {

@@ -5,6 +5,7 @@ import * as path from "path";
 import { templatePlaceholders } from "../core/prompts";
 import { unityPromptProfile } from "../adapters/unity/promptProfile";
 import { javaPromptProfile } from "../adapters/java/profile";
+import { pythonPromptProfile } from "../adapters/python/profile";
 import type { ProjectModel, PromptProfile } from "../core/contracts";
 
 /**
@@ -20,9 +21,10 @@ import type { ProjectModel, PromptProfile } from "../core/contracts";
  * justamente al agregar un marcador nuevo y olvidarse del perfil.
  */
 describe("cobertura del perfil sobre las plantillas neutras", () => {
-  /** Las ocho plantillas, ya todas repartidas. */
+  /** Las nueve plantillas, ya todas repartidas. */
   const SPLIT_TEMPLATES = [
     "methodSlicerPrompt.txt",
+    "functionSlicerPrompt.txt",
     "dependencyResolverPrompt.txt",
     "contextBuilderPrompt.txt",
     "contextValidatorPrompt.txt",
@@ -36,6 +38,10 @@ describe("cobertura del perfil sobre las plantillas neutras", () => {
   const PROFILES: readonly (readonly [string, PromptProfile])[] = [
     ["Unity", unityPromptProfile(projectOf("unity"))],
     ["Java", javaPromptProfile(projectOf("java"))],
+    ["Python", pythonPromptProfile()],
+    // Con una función sin clase cambian unos fragmentos: tienen que seguir
+    // contestando lo mismo.
+    ["Python sin clase", pythonPromptProfile({ className: null, methodName: "naturalsize" })],
   ];
 
   function projectOf(ecosystemId: string): ProjectModel {

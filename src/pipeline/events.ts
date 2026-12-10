@@ -1,7 +1,11 @@
 import type { VerificationOutcome, VerificationPresentation } from "../core/verification";
+import type { AskOptions } from "../llm";
 
-/** Llamada al modelo de lenguaje: recibe un prompt y devuelve la respuesta. */
-export type Ask = (prompt: string) => Promise<string>;
+/**
+ * Llamada al modelo de lenguaje: recibe un prompt y devuelve la respuesta. Los
+ * agentes que leen la respuesta como JSON lo dicen en `options`.
+ */
+export type Ask = (prompt: string, options?: AskOptions) => Promise<string>;
 
 export type AgentStatus = "running" | "done" | "error";
 
@@ -30,7 +34,11 @@ export interface CoverageReportFile {
  */
 export type PipelineEvent =
   /** Empezó una generación: lo que mostraba la anterior ya no vale. */
-  | { readonly kind: "generationStarted" }
+  | {
+      readonly kind: "generationStarted";
+      /** La raíz donde los agentes dejan `AgentOutputs`. */
+      readonly outputRoot: string;
+    }
   | {
       readonly kind: "agent";
       readonly agent: string;

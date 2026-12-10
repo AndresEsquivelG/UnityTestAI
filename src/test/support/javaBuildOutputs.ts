@@ -4,14 +4,14 @@ import type { BuildLauncher, BuildRunResult, JavaBuildToolchain } from "../../ad
 import type { SupportedBuildTool } from "../../adapters/java/discovery/layout";
 
 /**
- * Salidas e informes de Maven 3.10.0 y Gradle 9.8.0 (JDK 21, JaCoCo 0.8.15),
- * extractos de corridas reales del 2026-10-12 sobre los proyectos de ejemplo
- * de JUnit, con cada caso provocado a propósito. Se acortaron sin cambiar su
- * forma: las líneas repetidas, la sangría y el texto que rodea a lo que
- * importa son los de verdad. Las rutas se arman con la raíz de cada prueba.
+ * Output and reports of Maven 3.10.0 and Gradle 9.8.0 (JDK 21, JaCoCo 0.8.15),
+ * excerpts of real runs with each case provoked on purpose. They were
+ * shortened without changing their shape: the repeated lines, the indentation
+ * and the text around what matters are the real ones. Paths are built from
+ * each test's root.
  *
- * Se usan con una herramienta de mentira que devuelve la salida y deja los
- * informes donde los dejaría la de verdad.
+ * They are used with a fake tool that returns the output and leaves the
+ * reports where the real one would.
  */
 
 /** Maven escribe las rutas absolutas con «/» y una barra delante de la unidad. */

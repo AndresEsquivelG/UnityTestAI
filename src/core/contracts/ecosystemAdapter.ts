@@ -122,6 +122,14 @@ export interface EcosystemAdapter {
    * crea una instancia, qué declara el tipo y qué llama la unidad. La cadena
    * vacía significa que no hay nada que decir. Es síncrona: todo sale del texto.
    *
+   * `location` es la declaración que eligió OP-05, con la ruta del archivo, y
+   * `project` el modelo de OP-04. La ficha los necesita cuando algo depende de
+   * dónde está el archivo y no de lo que dice: en un ecosistema en el que la
+   * prueba importa el módulo bajo prueba por su ruta, esa línea no está
+   * escrita en ningún lado del código, ningún agente ve la ruta, y desde qué
+   * carpeta se cuenta la ruta lo averiguó OP-04. Un adaptador que no los use
+   * los ignora.
+   *
    * El núcleo la agrega al contexto después del validador de contexto, de modo
    * que ningún modelo la recorta ni la reescribe, y de ahí llega al analizador,
    * al generador, al validador de la prueba y al corrector.
@@ -131,7 +139,12 @@ export interface EcosystemAdapter {
    * hereda de agente en agente: cada uno arranca sin el historial de los
    * anteriores y solo sabe lo que le llega en el prompt.
    */
-  describeUnit?(code: string, target: UnitTarget): string;
+  describeUnit?(
+    code: string,
+    target: UnitTarget,
+    location: SymbolCandidate,
+    project: ProjectModel
+  ): string;
 
   // ── Generación ───────────────────────────────────────────────────────────
 
@@ -143,14 +156,23 @@ export interface EcosystemAdapter {
    * descubierto y no solo del ecosistema; la justificación está en
    * `PromptProfile`. Es síncrona: todo lo que exija leer el disco se averigua en
    * OP-04 y viaja en `ProjectModel.adapterData`.
+   *
+   * `unit` llega cuando ya se sabe qué se va a probar. Un ecosistema con
+   * unidades fuera de una clase (`moduleLevelUnits`) cambia con ella las
+   * instrucciones que solo valen para una clase —cómo crear el objeto, los
+   * atributos que crea el constructor—, y así el prompt de un método no cambia
+   * ni una letra. Los demás la ignoran.
    */
-  getPromptProfile(project: ProjectModel): PromptProfile;
+  getPromptProfile(project: ProjectModel, unit?: UnitTarget): PromptProfile;
 
   /**
    * OP-09 — Extensión del esquema de análisis. OPCIONAL.
    * Presente si y solo si `capabilities.analysisSchemaExtension` es true.
+   *
+   * `unit`, como en OP-08: la presentación del análisis puede nombrar cosas
+   * que solo tiene una clase, y sin clase cambiarlas. Los demás la ignoran.
    */
-  extendAnalysisSchema?(): AnalysisSchemaExtension;
+  extendAnalysisSchema?(unit?: UnitTarget): AnalysisSchemaExtension;
 
   // ── Materialización ──────────────────────────────────────────────────────
 
@@ -165,11 +187,14 @@ export interface EcosystemAdapter {
 
   /**
    * OP-12 — Verificación de precondiciones antes de escribir el artefacto.
-   * Devuelve la lista vacía cuando todas se satisfacen.
+   * Devuelve la lista vacía cuando todas se satisfacen. `location` es la
+   * declaración de la unidad bajo prueba, para el ecosistema en el que la prueba
+   * solo compila si puede alcanzar el lugar donde está esa unidad.
    */
   checkPreconditions(
     project: ProjectModel,
-    spec: ArtifactSpec
+    spec: ArtifactSpec,
+    location?: SymbolCandidate
   ): Promise<readonly PreconditionViolation[]>;
 
   // ── Verificación (firmas provisionales: ver verification.ts) ─────────────

@@ -7,11 +7,12 @@
 
 export { AdapterRegistry } from "./registry";
 export { findCapabilityMismatches } from "./capabilityConsistency";
-export { selectEcosystem } from "./selection";
+export { chooseEcosystem, ecosystemOptions, selectEcosystem } from "./selection";
 
 export type {
   ActiveEcosystem,
   EcosystemCandidate,
+  EcosystemOption,
   EcosystemSelection,
   RejectedEcosystem,
 } from "./selection";

@@ -3,11 +3,10 @@ import { describe, it } from "node:test";
 import { thinkingFor } from "../llm/claude";
 
 /**
- * Configuración de razonamiento según el modelo de Claude.
+ * Reasoning settings for each Claude model.
  *
- * Con Haiku 4.5 como modelo por defecto, pedir razonamiento adaptativo hacía
- * fallar la primera llamada del pipeline con un 400: ese modelo solo acepta un
- * presupuesto fijo.
+ * Haiku 4.5 only accepts a fixed thinking budget: asking it for adaptive
+ * thinking makes the pipeline's first call fail with a 400.
  */
 describe("razonamiento de Claude según el modelo", () => {
   it("Haiku 4.5 recibe un presupuesto fijo, menor que el máximo de salida", () => {

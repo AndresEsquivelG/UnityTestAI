@@ -23,14 +23,14 @@ import type { SupportedBuildTool } from "../discovery/layout";
 export const JACOCO_VERSION = "0.8.15";
 
 /**
- * A Maven, en cambio, se le pide sin versión. Si el `pom.xml` o su padre ya
- * enganchan JaCoCo con otra versión, pedir una fija suma un segundo agente a
- * la máquina virtual de las pruebas, y dos agentes de JaCoCo de versiones
- * distintas no pueden convivir: la máquina virtual se cae antes de correr
- * nada («duplicate class definition for java.lang.$JaCoCo», comprobado con
- * java-design-patterns, que trae la 0.8.13). Sin versión, Maven usa la que
- * declara el proyecto y queda un solo agente; si el proyecto no declara
- * JaCoCo, usa la última publicada.
+ * Maven, on the other hand, is asked without a version. If the `pom.xml` or its
+ * parent already hooks JaCoCo with another version, asking for a fixed one adds
+ * a second agent to the tests' virtual machine, and two JaCoCo agents of
+ * different versions cannot live together: the virtual machine crashes before
+ * running anything («duplicate class definition for java.lang.$JaCoCo»).
+ * Without a version, Maven uses the one the project declares and there is a
+ * single agent; if the project does not declare JaCoCo, it uses the latest
+ * published one.
  */
 const JACOCO_MAVEN_PLUGIN = "org.jacoco:jacoco-maven-plugin";
 

@@ -1,4 +1,3 @@
-import * as path from "path";
 import {
   supportsDependencyDetection,
   supportsSchemaExtension,
@@ -15,9 +14,10 @@ import type {
 } from "../core/contracts";
 import {
   dependencyLabel,
-  describeViolations,
+  ensureArtifactDirectory,
   renderProjectTree,
   resolveDependencies,
+  UnmetPreconditions,
   writeArtifact,
   type ResolvedDependency,
 } from "../core/project";
@@ -29,7 +29,9 @@ import { runTestGenerator } from "../agents/testGenerator";
 import { runCodeAnalyzer } from "../agents/codeAnalyzer";
 import { formatCodeAnalysis } from "../agents/analysisText";
 import { saveAgentOutput } from "../agents/agentOutputSaver";
+import { unitLabel } from "../core/prompts";
 import type { AgentStatus, Ask, PipelineEvent } from "./events";
+import { absolutePath, locateUnit, samePath } from "./unit";
 
 /** Archivo abierto con el que se invocó el comando. */
 export interface EditorSelection {
@@ -43,14 +45,23 @@ export interface GenerationRequest {
   readonly adapter: EcosystemAdapter;
   /** Raíz desde la que el adaptador construye el modelo (OP-04). */
   readonly rootPath: string;
-  readonly className: string;
+  /** `null` para una función sin clase, si el adaptador declara `moduleLevelUnits`. */
+  readonly className: string | null;
   readonly methodName: string;
   /** Identificador del modelo de lenguaje, que puede entrar en el nombre del artefacto. */
   readonly modelId: string;
   /** Con recorte: el recortador y el constructor de contexto achican lo que ve el modelo. */
   readonly reduceContext: boolean;
-  /** Archivo abierto, si lo hay: su texto gana al del disco cuando es el de la unidad. */
+  /**
+   * Archivo abierto, si lo hay: su texto gana al del disco cuando es el de la
+   * unidad, y desempata entre funciones sin clase con el mismo nombre.
+   */
   readonly editor?: EditorSelection;
+  /**
+   * Genera aunque OP-12 encuentre incumplimientos: la persona ya vio el aviso y
+   * pidió seguir. La carpeta de la prueba se crea si falta, para poder escribirla.
+   */
+  readonly ignorePreconditions?: boolean;
   readonly ask: Ask;
   readonly onEvent?: (event: PipelineEvent) => void;
 }
@@ -68,6 +79,11 @@ export interface GeneratedTest {
   readonly profile: PromptProfile;
   /** Archivo y unidad bajo prueba, sobre los que se mide la cobertura (OP-15). */
   readonly coverageTarget: CoverageTarget;
+  /**
+   * Solo si se generó pasando por alto OP-12: la declaración de la unidad, para
+   * volver a comprobar las precondiciones cada vez que se verifique.
+   */
+  readonly ignoredPreconditionsAt?: SymbolCandidate;
 }
 
 /**
@@ -95,17 +111,15 @@ export async function generateTest(request: GenerationRequest): Promise<Generate
   // extraigan las plantillas.
   const outputRoot = project.rootPath;
 
-  emit({ kind: "generationStarted" });
+  emit({ kind: "generationStarted", outputRoot });
 
   // ── OP-05: localización de la unidad bajo prueba ─────────────────────────
   const target: UnitTarget = { className, methodName };
-  const location = await adapter.locateSymbol(project, target);
-  if (!location.found) {
-    throw new Error(location.reason);
+  const choice = await locateUnit(adapter, project, target, editor?.path);
+  if (!choice.found) {
+    throw new Error(choice.reason);
   }
-  // Ante sobrecargas se toma la primera; elegir entre las firmas es trabajo
-  // de la interfaz y todavía no hay dónde preguntarlo.
-  const [targetLocation] = location.candidates;
+  const targetLocation = choice.location;
 
   // ── OP-10 y OP-12: destino y precondiciones ──────────────────────────────
   // Se comprueban antes de la primera llamada al modelo. Antes se comprobaba
@@ -117,9 +131,11 @@ export async function generateTest(request: GenerationRequest): Promise<Generate
     targetLocation,
     modelId: request.modelId,
   });
-  const violations = await adapter.checkPreconditions(project, spec);
-  if (violations.length > 0) {
-    throw new Error(describeViolations(violations));
+  if (!request.ignorePreconditions) {
+    const violations = await adapter.checkPreconditions(project, spec, targetLocation);
+    if (violations.length > 0) {
+      throw new UnmetPreconditions(project.rootPath, violations);
+    }
   }
 
   // ── OP-06: código de la unidad ───────────────────────────────────────────
@@ -129,29 +145,40 @@ export async function generateTest(request: GenerationRequest): Promise<Generate
   // Sale del archivo entero, antes de que ningún agente lo recorte. Se suma
   // al contexto después del validador de contexto (ver más abajo), así que
   // ningún modelo la recorta ni la reescribe.
-  const unitFacts = describeUnitOrNothing(adapter, targetCode, target);
+  const unitFacts = describeUnitOrNothing(adapter, targetCode, target, targetLocation, project);
   if (supportsUnitFacts(adapter)) {
     // También vacía: así no queda a la vista la ficha de una corrida anterior.
     saveAgentOutput(outputRoot, "unit-facts", unitFacts);
   }
 
   // ── OP-08: perfil con el que se componen las plantillas neutras ──────────
-  // Se pide una sola vez por corrida: depende del proyecto descubierto y ese
-  // no cambia a mitad del pipeline.
-  const profile = adapter.getPromptProfile(project);
+  // Se pide una sola vez por corrida: depende del proyecto descubierto y de la
+  // unidad, y ninguno de los dos cambia a mitad del pipeline.
+  const profile = adapter.getPromptProfile(project, target);
 
   // ── OP-09: extensión del esquema de análisis, si el adaptador la ofrece ──
   // Se pregunta por la capacidad declarada, nunca por el identificador del
   // ecosistema. Un adaptador que no la declare recorre el mismo camino con la
   // extensión ausente, sin ninguna condición más.
   const analysisSchema = supportsSchemaExtension(adapter)
-    ? adapter.extendAnalysisSchema()
+    ? adapter.extendAnalysisSchema(target)
     : undefined;
 
   // ── Step 0: Method Slicer ──────────────────────────────────────────────
-  let codeSlice: string;
+  // If the slicer fails (a model may return broken JSON, for example), the run
+  // goes on with the whole file, as in full-context mode: slicing saves
+  // tokens, but it is not needed to generate, and stopping the generation for
+  // it would throw everything else away. It is a soft failure, like the
+  // context validator's: it stays visible and the run goes on.
+  //
+  // Without a class, the answer is also checked: a slice without the function
+  // would leave the agents without the code under test, and the facts only
+  // carry its signature. With a class it is not checked, so that its run stays
+  // the same.
+  let codeSlice = targetCode;
+  let sliced = false;
+  const slicerAgent = "Method Slicer";
   if (reduceContext) {
-    const slicerAgent = "Method Slicer";
     notifyAgent(slicerAgent, "running");
     const slicerResult = await runMethodSlicer(
       {
@@ -166,14 +193,22 @@ export async function generateTest(request: GenerationRequest): Promise<Generate
     saveAgentOutput(outputRoot, "method-slicer", slicerResult);
 
     if (slicerResult.status === "ERROR") {
-      notifyAgent(slicerAgent, "error", slicerResult.message);
-      throw new Error(`Method Slicer failed: ${slicerResult.message}`);
+      notifyAgent(
+        slicerAgent,
+        "error",
+        `${slicerResult.message}. Se sigue con el archivo entero, sin recortar.`,
+      );
+    } else if (className === null && !slicerResult.codeSlice.join("\n").includes(methodName)) {
+      notifyAgent(
+        slicerAgent,
+        "error",
+        `El recorte no trae la función ${methodName}. Se sigue con el archivo entero, sin recortar.`,
+      );
+    } else {
+      notifyAgent(slicerAgent, "done");
+      codeSlice = slicerResult.codeSlice.join("\n");
+      sliced = true;
     }
-    notifyAgent(slicerAgent, "done");
-
-    codeSlice = slicerResult.codeSlice.join("\n");
-  } else {
-    codeSlice = targetCode;
   }
 
   // ── Step 1: Dependency Resolver ──────────────────────────────────────────
@@ -210,11 +245,12 @@ export async function generateTest(request: GenerationRequest): Promise<Generate
   if (supportsDependencyDetection(adapter)) {
     try {
       // Sin recorte, `codeSlice` es el archivo entero: el foco limita la
-      // detección al método, como se le pide al agente.
+      // detección al método, como se le pide al agente. Lo mismo si el
+      // recortador falló.
       detectedReferences = await adapter.detectDependencies(
         project,
         codeSlice,
-        reduceContext ? undefined : target,
+        sliced ? undefined : target,
       );
     } catch (err: any) {
       // Complementa al agente: si falla, se sigue con lo que él pidió.
@@ -390,6 +426,10 @@ export async function generateTest(request: GenerationRequest): Promise<Generate
     testResult.testCode,
     spec,
   );
+  // Recién aquí: si un agente falla antes, no queda una carpeta creada para nada.
+  if (request.ignorePreconditions) {
+    await ensureArtifactDirectory(project, spec);
+  }
   const savedPath = await writeArtifact(project, spec, finalTestCode);
 
   // ── Step 3.5: Test Validator ──────────────────────────────────────────────
@@ -436,24 +476,8 @@ export async function generateTest(request: GenerationRequest): Promise<Generate
     spec,
     profile,
     coverageTarget: { filePath: targetLocation.filePath, unit: target },
+    ...(request.ignorePreconditions ? { ignoredPreconditionsAt: targetLocation } : {}),
   };
-}
-
-/**
- * Compara dos rutas absolutas del mismo sistema de archivos.
- *
- * En Windows y macOS el nombre no distingue mayúsculas, y la ruta que entrega el
- * editor puede diferir en la letra de unidad de la que se compone aquí. Un
- * empate de más solo haría usar el texto del editor en lugar del disco; un
- * empate de menos, al contrario.
- */
-function samePath(a: string, b: string): boolean {
-  const left = path.resolve(a);
-  const right = path.resolve(b);
-  if (process.platform === "win32" || process.platform === "darwin") {
-    return left.toLowerCase() === right.toLowerCase();
-  }
-  return left === right;
 }
 
 /**
@@ -464,12 +488,14 @@ export function describeUnitOrNothing(
   adapter: EcosystemAdapter,
   code: string,
   target: UnitTarget,
+  location: SymbolCandidate,
+  project: ProjectModel,
 ): { readonly facts: string; readonly error?: string } {
   if (!supportsUnitFacts(adapter)) {
     return { facts: "" };
   }
   try {
-    return { facts: adapter.describeUnit(code, target).trim() };
+    return { facts: adapter.describeUnit(code, target, location, project).trim() };
   } catch (err: any) {
     return { facts: "", error: err?.message ?? String(err) };
   }
@@ -486,12 +512,12 @@ function unfixedIssues(issues: readonly string[]): string {
 }
 
 export function buildFullContext(
-  className: string,
+  className: string | null,
   methodName: string,
   targetCode: string,
   dependencyFiles: readonly ResolvedDependency[],
 ): string {
-  const header = `// ── TARGET: ${className}.${methodName} ──────────────────────────────────────`;
+  const header = `// ── TARGET: ${unitLabel(className, methodName)} ──────────────────────────────────────`;
   const parts = [header, targetCode];
 
   for (const dep of dependencyFiles) {
@@ -521,10 +547,7 @@ async function readTargetCode(
   editor: EditorSelection | undefined,
   location: SymbolCandidate,
 ): Promise<string> {
-  const declaredIn = path.join(
-    project.rootPath,
-    ...location.filePath.split("/"),
-  );
+  const declaredIn = absolutePath(project, location.filePath);
   if (editor && samePath(declaredIn, editor.path)) {
     return editor.code;
   }

@@ -8,10 +8,13 @@
 export { renderProjectTree } from "./projectTree";
 
 export {
+  applyPreconditionFix,
   artifactAbsolutePath,
   artifactRelativePath,
   describeViolations,
+  ensureArtifactDirectory,
   readArtifact,
+  UnmetPreconditions,
   writeArtifact,
 } from "./artifact";
 

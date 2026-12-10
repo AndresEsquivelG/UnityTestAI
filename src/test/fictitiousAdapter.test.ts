@@ -82,6 +82,7 @@ describe("adaptador ficticio", () => {
         lifecycle: false,
         dependencyDetection: false,
         unitFacts: false,
+        moduleLevelUnits: false,
       });
       for (const operation of [
         "verifyArtifact",
@@ -339,6 +340,7 @@ describe("adaptador ficticio", () => {
   describe("OP-08 · perfil de prompt", () => {
     const TEMPLATES = [
       "methodSlicerPrompt.txt",
+      "functionSlicerPrompt.txt",
       "dependencyResolverPrompt.txt",
       "contextBuilderPrompt.txt",
       "contextValidatorPrompt.txt",

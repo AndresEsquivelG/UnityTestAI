@@ -26,11 +26,13 @@ import { buildUnityProjectModel } from "./projectModel";
 import { locateUnitSymbol, readUnitSource, resolveUnityDependency } from "./symbols";
 import { unityPromptProfile } from "./promptProfile";
 import { unityAnalysisSchema } from "./analysisSchema";
-import { checkUnityPreconditions, normalizeUnityCode, specifyUnityArtifact } from "./artifact";
+import { normalizeUnityCode, specifyUnityArtifact } from "./artifact";
+import { checkUnityPreconditions } from "./testAssembly";
 import { compileUnityProject } from "./compilation";
 import { runUnityTests } from "./testRun";
 import { collectUnityCoverage } from "./coverage";
 import { detectUnityDependencies } from "./dependencies";
+import { describeUnityUnit } from "./classFacts";
 import { systemEditorToolchain, type UnityEditorToolchain } from "./editor";
 
 export interface UnityAdapterOptions {
@@ -45,10 +47,12 @@ export interface UnityAdapterOptions {
  * Adaptador del ecosistema Unity / C#.
  *
  * Primera implementación de la interfaz de adaptación. Cubre las once
- * operaciones obligatorias y cinco de las siete opcionales: OP-09; OP-13,
+ * operaciones obligatorias y seis de las siete opcionales: OP-09; OP-13,
  * OP-14 y OP-15, que compilan el proyecto, ejecutan la prueba y miden su
- * cobertura con el editor de Unity en modo batch, y OP-17, que detecta los
- * tipos del proyecto que usa la unidad.
+ * cobertura con el editor de Unity en modo batch; OP-17, que detecta los
+ * tipos del proyecto que usa la unidad, y OP-18, la ficha con lo que los
+ * agentes no deberían adivinar: espacio de nombres, constructores, llamadas y
+ * dependencias abstractas.
  *
  * El ciclo de vida se declara en falso porque hoy es cierto: no hay
  * artefactos temporales que preparar ni limpiar. Cuando los haya, esta
@@ -78,7 +82,8 @@ export class UnityAdapter implements EcosystemAdapter {
     analysisSchemaExtension: true,
     lifecycle: false,
     dependencyDetection: true,
-    unitFacts: false,
+    unitFacts: true,
+    moduleLevelUnits: false,
   };
 
   detectApplicability(context: DetectionContext): Promise<ApplicabilityResult> {
@@ -109,6 +114,15 @@ export class UnityAdapter implements EcosystemAdapter {
     return detectUnityDependencies(project, code, focus);
   }
 
+  describeUnit(
+    code: string,
+    target: UnitTarget,
+    location: SymbolCandidate,
+    project: ProjectModel
+  ): string {
+    return describeUnityUnit(code, target, location, project);
+  }
+
   getPromptProfile(project: ProjectModel): PromptProfile {
     return unityPromptProfile(project);
   }
@@ -127,9 +141,10 @@ export class UnityAdapter implements EcosystemAdapter {
 
   checkPreconditions(
     project: ProjectModel,
-    spec: ArtifactSpec
+    spec: ArtifactSpec,
+    location?: SymbolCandidate
   ): Promise<readonly PreconditionViolation[]> {
-    return checkUnityPreconditions(project, spec);
+    return checkUnityPreconditions(project, spec, location);
   }
 
   verifyArtifact(project: ProjectModel, spec: ArtifactSpec): Promise<VerificationResult> {

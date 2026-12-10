@@ -3,6 +3,7 @@ import * as path from "path";
 import { z } from "zod";
 import { buildMethodSlicerPrompt } from "../prompts/promptBuilder";
 import type { PromptProfile } from "../core/contracts";
+import type { AskOptions } from "../llm";
 import { JsonSanitizer } from "../utils/jsonSanitizer";
 
 // ── Output schema ──────────────────────────────────────────────────────────────
@@ -26,7 +27,8 @@ export interface MethodSlicerInput {
   /** Perfil del ecosistema con el que se compone la plantilla (OP-08). */
   profile: PromptProfile;
   code: string;
-  className: string;
+  /** `null` para una función de módulo, que usa su propia plantilla. */
+  className: string | null;
   methodName: string;
   workspaceRoot: string;
 }
@@ -34,10 +36,11 @@ export interface MethodSlicerInput {
 // ── Response reading ───────────────────────────────────────────────────────────
 
 /**
- * El estado de éxito no dice nada que no diga ya `codeSlice`, y los modelos
- * lo cambian: Haiku contestó `"SUCCESS"` con un recorte correcto, y la corrida
- * se cortaba por la etiqueta. Se decide por el contenido: si trae el recorte y
- * no se declara error, está listo. El recorte se sigue validando entero.
+ * The success status says nothing that `codeSlice` does not already say, and
+ * models change it: a model may answer `"SUCCESS"` with a correct slice, and
+ * the run would stop because of the label. The decision is made on the
+ * content: if it brings the slice and does not declare an error, it is ready.
+ * The slice is still validated in full.
  */
 function withReadyStatus(json: unknown): unknown {
   if (typeof json !== "object" || json === null || Array.isArray(json)) {
@@ -65,7 +68,7 @@ function withReadyStatus(json: unknown): unknown {
  */
 export async function runMethodSlicer(
   input: MethodSlicerInput,
-  llmHandler: (prompt: string) => Promise<string>
+  llmHandler: (prompt: string, options?: AskOptions) => Promise<string>
 ): Promise<MethodSlicerOutput> {
   const prompt = buildMethodSlicerPrompt(
     input.profile,
@@ -78,7 +81,7 @@ export async function runMethodSlicer(
   fs.mkdirSync(dumpDir, { recursive: true });
   fs.writeFileSync(path.join(dumpDir, "method-slicer-prompt.txt"), prompt, "utf8");
 
-  const raw = await llmHandler(prompt);
+  const raw = await llmHandler(prompt, { json: true });
 
   fs.writeFileSync(path.join(dumpDir, "method-slicer-output.txt"), raw, "utf8");
 

@@ -6,6 +6,9 @@
  */
 
 export {
+  presentPendingPreconditions,
+  presentPreconditionFixed,
+  presentUnmetPreconditions,
   presentVerification,
   runVerificationStage,
   verificationStageName,

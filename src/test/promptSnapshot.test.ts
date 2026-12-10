@@ -12,6 +12,7 @@ import {
 } from "../prompts/promptBuilder";
 import { assertPromptSnapshot } from "./support/snapshot";
 import { unityPromptProfile } from "../adapters/unity/promptProfile";
+import { pythonPromptProfile } from "../adapters/python/profile";
 import type { ProjectModel } from "../core/contracts";
 import {
   ASSEMBLED_CONTEXT,
@@ -168,6 +169,51 @@ describe("foto de los prompts", () => {
         )
       );
     });
+  });
+});
+
+/**
+ * Snapshot of the three prompts that change the most without a class: what the
+ * core puts in `<unit>` and `<unit-scope>`, and the fragments the profile
+ * changes for a module function. The snapshots above, with a class, must not
+ * change by a single letter because of those pieces.
+ */
+describe("foto de los prompts sin clase", () => {
+  const FUNCTION_NAME = "naturalsize";
+  const FUNCTION_PROFILE = pythonPromptProfile({ className: null, methodName: FUNCTION_NAME });
+  const FUNCTION_CONTEXT = [
+    "// ── TARGET: naturalsize ──────────────────────────────────────",
+    "",
+    "def naturalsize(value, binary=False):",
+    "    if binary:",
+    "        return f\"{value} KiB\"",
+    "    return f\"{value} kB\"",
+  ].join("\n");
+
+  it("cortador de métodos", () => {
+    assertPromptSnapshot(
+      "methodSlicer.sinClase",
+      buildMethodSlicerPrompt(
+        FUNCTION_PROFILE,
+        FUNCTION_NAME,
+        null,
+        ["UNITS = 1024", "", "def naturalsize(value, binary=False):", "    return value / UNITS"].join("\n")
+      )
+    );
+  });
+
+  it("analizador de código", () => {
+    assertPromptSnapshot(
+      "codeAnalyzer.sinClase",
+      buildCodeAnalyzerPrompt(FUNCTION_PROFILE, FUNCTION_NAME, null, FUNCTION_CONTEXT)
+    );
+  });
+
+  it("generador de pruebas", () => {
+    assertPromptSnapshot(
+      "testGenerator.sinClase",
+      buildTestGeneratorPrompt(FUNCTION_PROFILE, FUNCTION_NAME, null, FUNCTION_CONTEXT)
+    );
   });
 });
 
